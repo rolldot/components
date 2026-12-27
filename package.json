@@ -3,7 +3,7 @@
   "private": true,
   "description": "React components for product videos in Remotion.",
   "license": "MIT",
-  "homepage": "https://rolldot.dev",
+  "homepage": "https://website-production-b58bbee7.up.railway.app",
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
