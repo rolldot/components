@@ -1,0 +1,152 @@
+"use client";
+
+import {
+  motionClip,
+  motionEase,
+  type ProductMotionProps,
+  ProductPointer,
+  ProductStage,
+  samplePointer,
+  useProductMotion,
+} from "@/lib/rolldot/product-motion";
+import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
+import {
+  defaultLabels,
+  type RangeSwitchId,
+  rangeSwitchTimeline,
+} from "./timeline";
+
+export interface RangeSwitchProps extends ProductMotionProps {
+  inline?: boolean;
+  labels?: string[];
+  initial?: number;
+  selected?: number;
+  clickAt?: number;
+  pointer?: boolean;
+  timing?: Timing<RangeSwitchId>;
+}
+
+export function RangeSwitch(props: RangeSwitchProps) {
+  const { inline = false, pointer = true, accent = "#ff5834" } = props;
+  const dark = props.theme !== "light";
+  const scene = useProductMotion({
+    ...props,
+    accent,
+    ink: props.ink ?? (dark ? "#fafafa" : "#191919"),
+    background: props.background ?? (dark ? "#101010" : "#ececec"),
+  });
+  const { frame, length, color } = scene;
+  const tl = useTimeline(rangeSwitchTimeline, props, length, props.timing);
+  const slide = tl.get("slide");
+  const fade = tl.get("fade");
+  const labels = props.labels?.length ? props.labels : defaultLabels;
+  const index = (n: number) =>
+    Math.min(labels.length - 1, Math.max(0, Math.round(n)));
+  const initial = index(props.initial ?? 1);
+  const selected = index(props.selected ?? 2);
+  const position =
+    initial + (selected - initial) * motionEase(slide.progress(frame));
+  const muted = dark ? "#99999f" : "#68686e";
+
+  // Coordinates use the inside edge of the border as their origin.
+  const slot = (276 - 2 - 8) / labels.length;
+  const target = { x: 4 + (selected + 0.76) * slot, y: 33 };
+  const direction = target.x > 137 ? 1 : -1;
+  const tip = samplePointer(
+    [
+      { frame: slide.start - 27, x: target.x - direction * 68, y: 108 },
+      { frame: slide.start - 3, ...target, bend: direction * 0.13 },
+      { frame: slide.start, ...target, click: true },
+    ],
+    frame,
+  );
+  const opacity =
+    motionEase((frame - slide.start + 27) / 7) *
+    (1 - motionEase(fade.progress(frame)));
+
+  return (
+    <ProductStage
+      scene={scene}
+      inline={inline}
+      designWidth={396}
+      designHeight={224}
+    >
+      <div
+        style={{
+          ...scene.panel,
+          position: "relative",
+          display: "flex",
+          width: 276,
+          height: 48,
+          padding: 4,
+          borderRadius: 14,
+          borderColor: dark ? "#ffffff18" : "#1919191c",
+          background: dark ? "#191919" : "#f7f7f8",
+          boxShadow: inline
+            ? "none"
+            : dark
+              ? "0 12px 30px #0005"
+              : "0 12px 30px #19191912",
+          fontSize: 18,
+          letterSpacing: "-.015em",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: "4px auto 4px 4px",
+            width: slot,
+            transform: `translateX(${slot * position}px)`,
+            borderRadius: 10,
+            background: dark ? "#303030" : "#fff",
+            boxShadow: dark
+              ? "inset 0 1px #ffffff12, 0 1px 3px #0003"
+              : "0 1px 4px #19191920",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: "50%",
+              bottom: 3,
+              width: 12,
+              height: 2,
+              transform: "translateX(-50%)",
+              borderRadius: 2,
+              background: accent,
+            }}
+          />
+        </div>
+        {labels.map((label, i) => {
+          const weight = Math.max(0, 1 - Math.abs(position - i));
+          return (
+            <span
+              key={i}
+              style={{
+                ...motionClip,
+                position: "relative",
+                flex: 1,
+                textAlign: "center",
+                lineHeight: "38px",
+                color: `color-mix(in srgb, ${color} ${100 * weight}%, ${muted})`,
+              }}
+            >
+              {label}
+            </span>
+          );
+        })}
+        {pointer && frame >= 0 && opacity > 0 && (
+          <ProductPointer
+            x={tip.x}
+            y={tip.y}
+            age={tip.age < 0 ? Infinity : tip.age}
+            size={28}
+            accent={accent}
+            color={dark ? "#fff" : "#111322"}
+            opacity={opacity}
+          />
+        )}
+      </div>
+    </ProductStage>
+  );
+}

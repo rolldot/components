@@ -1,0 +1,272 @@
+"use client";
+
+import { useId } from "react";
+import {
+  motionClip,
+  motionEase,
+  type ProductMotionProps,
+  ProductStage,
+  useProductMotion,
+} from "@/lib/rolldot/product-motion";
+import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
+import { type MetricPulseId, metricPulseTimeline } from "./timeline";
+
+function numbers(input: string | number[] | undefined) {
+  return typeof input === "string"
+    ? input.split(",").map((token) => (token.trim() ? Number(token) : NaN))
+    : input;
+}
+
+export interface MetricPulseProps extends ProductMotionProps {
+  inline?: boolean;
+  largeHeader?: boolean;
+  from?: number;
+  to?: number;
+  values?: number[] | string;
+  previous?: number[];
+  label?: string;
+  prefix?: string;
+  suffix?: string;
+  decimals?: number;
+  duration?: number;
+  timing?: Timing<MetricPulseId>;
+}
+
+const trend = [
+  0, 0.08, 0.04, 0.2, 0.22, 0.16, 0.29, 0.41, 0.38, 0.32, 0.35, 0.49, 0.6, 0.54,
+  0.58, 0.69, 0.76, 0.68, 0.64, 0.77, 0.87, 0.83, 0.91, 1,
+];
+
+// Cut the line at a fractional sample so the marker stays on the stroke.
+function trace(samples: number[], progress: number) {
+  let min = samples[0],
+    max = samples[0];
+  for (const sample of samples) {
+    min = Math.min(min, sample);
+    max = Math.max(max, sample);
+  }
+  const last = samples.length - 1;
+  const x = (index: number) => 8 + (374 * index) / last;
+  const y = (value: number) =>
+    max === min ? 40 : 70 - (60 * (value - min)) / (max - min);
+  const position = last * progress;
+  const index = Math.min(last - 1, Math.floor(position));
+  const tip =
+    samples[index] + (samples[index + 1] - samples[index]) * (position - index);
+  let d = `M8 ${y(samples[0])}`;
+  for (let i = 1; i <= index; i++) d += ` L${x(i)} ${y(samples[i])}`;
+  return { d: `${d} L${x(position)} ${y(tip)}`, x: x(position), y: y(tip) };
+}
+
+export function MetricPulse(props: MetricPulseProps) {
+  const {
+    inline = false,
+    largeHeader = false,
+    from = 80000,
+    to = 96000,
+    label = "Monthly revenue",
+    prefix = "$",
+    suffix = "",
+    decimals = 0,
+    accent = "#ff5834",
+  } = props;
+  const dark = props.theme !== "light";
+  const scene = useProductMotion({
+    ...props,
+    accent,
+    ink: props.ink ?? (dark ? "#fafafa" : "#191919"),
+    background: props.background ?? (dark ? "#101010" : "#efefef"),
+  });
+  const timeline = useTimeline(
+    metricPulseTimeline,
+    props,
+    scene.length,
+    props.timing,
+  );
+  const progress = motionEase(timeline.get("value").progress(scene.frame));
+  const value = progress === 1 ? to : from + (to - from) * progress;
+  const change = from === 0 ? null : ((value - from) / Math.abs(from)) * 100;
+  const percent = change?.toLocaleString("en-US", {
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
+  const precision = Math.min(20, Math.max(0, Math.trunc(decimals)));
+  const formatter = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: precision,
+    maximumFractionDigits: precision,
+    signDisplay: "exceptZero",
+  });
+  const format = (n: number) => {
+    const digits = formatter.format(n);
+    return `${digits.startsWith("-") ? "-" : ""}${prefix}${digits.replace(/^[+-]/, "")}${suffix}`;
+  };
+  const chars = Math.max(format(from).length, format(to).length);
+  const samples = numbers(props.values)?.filter(Number.isFinite);
+  const line = trace(
+    samples && samples.length > 1
+      ? samples
+      : trend.map((t) => from + (to - from) * t),
+    timeline.get("sparkline").progress(scene.frame),
+  );
+  const history = props.previous?.filter(Number.isFinite);
+  const baseline = history && history.length > 1 ? trace(history, 1) : null;
+  const fillId = useId();
+  const edge = dark ? "#ffffff18" : "#19191918";
+  const muted = dark ? "#99999f" : "#65656b";
+
+  return (
+    <ProductStage
+      scene={scene}
+      inline={inline}
+      designWidth={720}
+      designHeight={400}
+    >
+      <div
+        style={{
+          ...scene.panel,
+          width: 440,
+          height: largeHeader ? 226 : 220,
+          flexShrink: 0,
+          padding: 24,
+          borderRadius: 22,
+          borderColor: edge,
+          background: dark ? "#191919" : "#ffffff",
+          boxShadow: inline
+            ? "none"
+            : dark
+              ? "0 22px 54px #0006"
+              : "0 18px 48px #19191912",
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            height: largeHeader ? 34 : 28,
+            gap: 12,
+          }}
+        >
+          <span
+            style={{
+              ...motionClip,
+              color: muted,
+              fontSize: largeHeader ? 25 : 19,
+              fontWeight: 500,
+              letterSpacing: "-.015em",
+              flex: 1,
+            }}
+          >
+            {label}
+          </span>
+          {percent && (
+            <span
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "5px 10px",
+                borderRadius: 99,
+                background: edge,
+                fontSize: largeHeader ? 22 : 16,
+                letterSpacing: "-.01em",
+                fontWeight: 600,
+                maxWidth: 175,
+              }}
+            >
+              {percent !== "0" && (
+                <svg
+                  aria-hidden="true"
+                  width="17"
+                  height="17"
+                  viewBox="0 0 18 18"
+                  style={{ flexShrink: 0 }}
+                >
+                  <path
+                    d="M3 15 15 3M5 3h10v10"
+                    transform={
+                      value < from ? "translate(0 18) scale(1 -1)" : undefined
+                    }
+                    stroke={accent}
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                </svg>
+              )}
+              <span style={motionClip}>{percent}%</span>
+            </span>
+          )}
+        </div>
+        <div
+          style={{
+            ...motionClip,
+            fontSize: Math.min(56, 575 / chars),
+            height: 62,
+            lineHeight: "62px",
+            fontWeight: 600,
+            letterSpacing: "-.045em",
+          }}
+        >
+          {format(value)}
+        </div>
+        <svg
+          aria-hidden="true"
+          width="390"
+          height="80"
+          viewBox="0 0 390 80"
+          style={{ display: "block" }}
+        >
+          <defs>
+            <linearGradient
+              id={fillId}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              x2="0"
+              y1="0"
+              y2="80"
+            >
+              <stop stopColor={accent} stopOpacity=".28" />
+              <stop offset="1" stopColor={accent} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0 10H390M0 40H390M0 70H390"
+            stroke={edge}
+            strokeDasharray="3 5"
+          />
+          {baseline && (
+            <path
+              d={baseline.d}
+              fill="none"
+              stroke={muted}
+              opacity={0.75 * (1 - progress)}
+              strokeWidth={2.5}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          )}
+          <g
+            opacity={Math.min(
+              1,
+              timeline.get("sparkline").progress(scene.frame) * 12,
+            )}
+          >
+            <path d={`${line.d} V80 H8 Z`} fill={`url(#${fillId})`} />
+            <path
+              d={line.d}
+              fill="none"
+              stroke={accent}
+              strokeWidth="3"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            <circle cx={line.x} cy={line.y} r="8" fill={accent} opacity=".2" />
+            <circle cx={line.x} cy={line.y} r="4" fill={accent} />
+          </g>
+        </svg>
+      </div>
+    </ProductStage>
+  );
+}

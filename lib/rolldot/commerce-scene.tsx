@@ -1,0 +1,257 @@
+"use client";
+import type { CSSProperties, ReactNode } from "react";
+import { AbsoluteFill } from "remotion";
+import { useSceneConfig, useSceneFrame } from "@/lib/rolldot/frame-rate";
+import {
+  type Schedule,
+  type Timing,
+  useTimeline,
+} from "@/lib/rolldot/timeline";
+
+export interface CommerceProps<Id extends string> {
+  accent?: string;
+  fontFamily?: string;
+  background?: string;
+  scale?: number;
+  speed?: number;
+  delay?: number;
+  timing?: Timing<Id>;
+}
+export type StoreBrand = { brand?: string; logo?: ReactNode };
+export type PriceProps = { price?: number; currency?: "USD" | "EUR" | "GBP" };
+export type ListingProps = StoreBrand &
+  PriceProps & { product?: string; variant?: string; imageSrc?: string };
+
+export function useCommerceFrame<Id extends string>(
+  props: CommerceProps<Id>,
+  schedule: Schedule<Id, { timing?: Timing<Id> }>,
+) {
+  const { durationInFrames } = useSceneConfig();
+  const frame = useSceneFrame();
+  const timeline = useTimeline(schedule, props, durationInFrames, props.timing);
+  const at = (frame - (props.delay ?? 0)) * (props.speed ?? 1);
+  // Resolve each segment against its original length so nested scenes share the shot clock.
+  const defs = schedule(props, { length: durationInFrames });
+  const f = timeline.elements.reduce(
+    (sum, e, i) => sum + defs[i].length * e.progress(at),
+    0,
+  );
+  return { f, offset: frame - f };
+}
+export function CommerceStage({
+  children,
+  scale = 1,
+  fontFamily = "Instrument Sans",
+}: {
+  children: ReactNode;
+  scale?: number;
+  fontFamily?: string;
+}) {
+  const { width, height } = useSceneConfig();
+  const zoom = Math.min(width / 1920, height / 1080) * scale;
+  return (
+    <AbsoluteFill
+      style={{
+        overflow: "hidden",
+        fontFamily: `"${fontFamily}", Arial, sans-serif`,
+        color: ink,
+        lineHeight: 1.1,
+        letterSpacing: "normal",
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          width: 1920,
+          height: 1080,
+          left: "50%",
+          top: "50%",
+          transform: `translate(-50%, -50%) scale(${zoom})`,
+        }}
+      >
+        {children}
+      </div>
+    </AbsoluteFill>
+  );
+}
+
+export function unitPrice(price: number) {
+  return Number.isFinite(price)
+    ? Math.round(Math.min(9999.99, Math.max(0, price)) * 100)
+    : 0;
+}
+export function money({ price = 249, currency = "USD" }: PriceProps, n = 1) {
+  const amount = unitPrice(price) * n;
+  const digits = amount % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount / 100);
+}
+export const range = (length: number) => Array.from({ length }, (_, i) => i);
+export const progress = (f: number, start: number, len: number) =>
+  Math.min(1, Math.max(0, (f - start) / len));
+export const ease = (f: number, start: number, len: number) =>
+  1 - (1 - progress(f, start, len)) ** 4;
+export const smooth = (f: number, start: number, len: number) =>
+  0.5 - 0.5 * Math.cos(Math.PI * progress(f, start, len));
+
+export function fit(text: string, max: number, width: number) {
+  const units = Array.from(text).reduce(
+    (sum, c) =>
+      sum +
+      (/[il.,! ']/.test(c)
+        ? 0.27
+        : /[MW@%]/.test(c)
+          ? 0.97
+          : /[a-z0-9]/.test(c)
+            ? 0.55
+            : 0.73),
+    0,
+  );
+  return Math.min(max, width / Math.max(1, units));
+}
+
+export function Wordmark({
+  brand,
+  accent,
+  size = 58,
+  mark,
+}: {
+  brand: string;
+  accent: string;
+  size?: number;
+  mark: ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: size * 0.24,
+        fontSize: size,
+        fontWeight: 650,
+        letterSpacing: "-.06em",
+        lineHeight: 1,
+      }}
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 64 64"
+        fill={accent}
+        role="img"
+        aria-label={brand}
+      >
+        {mark}
+      </svg>
+      {brand}
+    </div>
+  );
+}
+
+export const ink = "#12141b",
+  gray = "#666b79",
+  paper = "#f2f3f6";
+export const center: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+export const row: CSSProperties = {
+  ...center,
+  justifyContent: "space-between",
+};
+export const shadow =
+  "0 75px 120px -42px #12193338,0 13px 30px -8px #08123b12, inset 0 0 0 1px #0001";
+export const mark = (
+  <path d="M1 22 17 6h46L47 22ZM1 40l16-16h46L47 40ZM1 58l16-16h46L47 58Z" />
+);
+export function Logo({
+  p,
+  size = 58,
+  white = false,
+}: {
+  p: StoreBrand & { brand: string; accent: string };
+  size?: number;
+  white?: boolean;
+}) {
+  return (
+    <Wordmark
+      brand={p.brand}
+      accent={white ? "white" : p.accent}
+      size={fit(p.brand, size, size * 5.2)}
+      mark={p.logo ?? mark}
+    />
+  );
+}
+export function Check({
+  size = 46,
+  color = "white",
+  t = 1,
+}: {
+  size?: number;
+  color?: string;
+  t?: number;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M7 25l11 11 23-25"
+        stroke={color}
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        pathLength="1"
+        strokeDasharray="1"
+        strokeDashoffset={1 - t}
+      />
+    </svg>
+  );
+}
+export function Reveal({
+  f,
+  delay = 0,
+  children,
+}: {
+  f: number;
+  delay?: number;
+  children: ReactNode;
+}) {
+  const t = ease(f, delay, 27);
+  return (
+    <div
+      style={{
+        overflow: "hidden",
+        paddingBottom: ".12em",
+        marginBottom: "-.12em",
+      }}
+    >
+      <div style={{ transform: `translateY(${(1 - t) * 115}%)` }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+export function Barcode({ width = 505 }: { width?: number }) {
+  return (
+    <div
+      style={{ height: 72, display: "flex", width, gap: 3, overflow: "hidden" }}
+    >
+      {range(73).map((i) => (
+        <div
+          key={i}
+          style={{ background: ink, flex: 1 + ((i * i * 13 + i * 11) % 7) }}
+        />
+      ))}
+    </div>
+  );
+}
