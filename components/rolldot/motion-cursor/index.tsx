@@ -33,7 +33,13 @@ export interface MotionCursorProps extends ProductMotionProps {
   timing?: Timing<MotionCursorId>;
 }
 export function MotionCursor(props: MotionCursorProps) {
-  const scene = useProductMotion(props);
+  const { label, demo = !props.path } = props;
+  // A bare pointer has no text and needs no typeface.
+  const scene = useProductMotion(
+    demo || label
+      ? props
+      : { ...props, fontFamily: props.fontFamily ?? "sans-serif" },
+  );
   const { frame, length } = scene;
   const tl = useTimeline(motionCursorTimeline, props, length, props.timing);
 
@@ -41,11 +47,9 @@ export function MotionCursor(props: MotionCursorProps) {
     units = "percent",
     pointerColor = "#fff",
     ring = true,
-    label,
     size = 44,
     button = "Publish",
     confirmed = "Published",
-    demo = !props.path,
   } = props;
   const points = cursorPoints(props)
     .map((p, i) => ({ ...p, frame: tl.get(`point:${i}`).start }))

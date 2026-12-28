@@ -1,6 +1,5 @@
 "use client";
 
-import { loadFont } from "@remotion/google-fonts/InstrumentSans";
 import {
   type CSSProperties,
   memo,
@@ -17,6 +16,7 @@ import {
   useSceneConfig,
   useSceneFrame,
 } from "@/lib/rolldot/frame-rate";
+import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import { CameraMove, type Shot } from "../camera-move";
 import {
   arrange,
@@ -560,15 +560,9 @@ export function DotWall({
   const fps = useCompositionFrames()(SCENE_FPS);
   const { isRendering } = useRemotionEnvironment();
   const text = [name, line, address].join("");
-  const own = useMemo(() => {
-    if (fontFamily && fontFamily !== "Instrument Sans") return fontFamily;
-    // A logo on its own needs no typeface.
-    if (!text) return "sans-serif";
-    return loadFont("normal", {
-      weights: ["500", "600"],
-      subsets: ["latin", "latin-ext"],
-    }).fontFamily;
-  }, [fontFamily, text]);
+  // A logo on its own needs no typeface.
+  const own = fontFamily || (text ? SCENE_FONT : "sans-serif");
+  useSceneFont(own);
   const family = familyOf(own);
   const { ready, problem } = useMeasures(
     logo,

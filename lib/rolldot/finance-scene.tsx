@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { AbsoluteFill } from "remotion";
 import { useSceneConfig, useSceneFrame } from "@/lib/rolldot/frame-rate";
+import { useSceneFont } from "@/lib/rolldot/scene-font";
 import type { ResolvedTimeline, Timing } from "@/lib/rolldot/timeline";
 
 export type Currency = "USD" | "EUR" | "GBP";
@@ -88,6 +89,7 @@ export function FinanceStage({
   fontFamily?: string;
   scale?: number;
 }) {
+  useSceneFont(fontFamily);
   const { width, height } = useSceneConfig();
   const zoom = Math.min(width / 1920, height / 1080);
   return (

@@ -1,8 +1,9 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { useSceneFrame, useSceneConfig } from "@/lib/rolldot/frame-rate";
+import { useSceneConfig, useSceneFrame } from "@/lib/rolldot/frame-rate";
 import { useGlide } from "@/lib/rolldot/glide";
+import { useSceneFont } from "@/lib/rolldot/scene-font";
 
 export interface FoldSceneProps {
   theme?: "light" | "dark";
@@ -42,6 +43,7 @@ export function useFoldScene({
   fontFamily = "Instrument Sans",
   background,
 }: FoldSceneProps) {
+  useSceneFont(fontFamily);
   const { width, height, durationInFrames } = useSceneConfig();
   const frame = Math.max(0, useSceneFrame() - delay) * speed;
   const glide = useGlide();

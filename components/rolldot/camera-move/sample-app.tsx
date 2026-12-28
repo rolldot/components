@@ -1,21 +1,13 @@
 "use client";
 
-import { loadFont } from "@remotion/google-fonts/InstrumentSans";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { SCENE_FPS, useSceneFrame } from "@/lib/rolldot/frame-rate";
+import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 
 // The interface CameraMove films until you pass your own. Tenure is a made-up
 // product with made-up customers. Look for data-shot, data-lift and data-glow:
 // they are all the camera needs to know about an interface. Everything that
 // moves is a function of the time in seconds.
-
-/** Loads with this app and not with the file, so your own interface never waits for it. */
-const useFont = () =>
-  useState(
-    () =>
-      loadFont("normal", { weights: ["500", "600"], subsets: ["latin"] })
-        .fontFamily,
-  )[0];
 
 /** What to pass next to an interface: its size, a list of shots and a pointer. */
 export const sampleFilm = {
@@ -1213,7 +1205,8 @@ const AgentBar = () => {
 
 export const SampleApp = () => {
   const t = useSeconds();
-  const fontFamily = useFont();
+  // Loads with this app and not with the file, so your own interface never waits for it.
+  useSceneFont();
   const known = outCubic(progress(t, cue.scanned - 0.1, cue.scanned + 0.4));
   return (
     // Size, line height and spacing are set here so the page around it cannot change them.
@@ -1225,7 +1218,7 @@ export const SampleApp = () => {
         overflow: "hidden",
         background: PALETTE.ink,
         color: PALETTE.paper,
-        fontFamily,
+        fontFamily: SCENE_FONT,
         fontSize: 16,
         fontWeight: 500,
         lineHeight: "normal",

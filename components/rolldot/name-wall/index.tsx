@@ -1,6 +1,5 @@
 "use client";
 
-import { loadFont } from "@remotion/google-fonts/InstrumentSans";
 import {
   type CSSProperties,
   memo,
@@ -15,6 +14,7 @@ import {
   useSceneConfig,
   useSceneFrame,
 } from "@/lib/rolldot/frame-rate";
+import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import { CameraMove, type Shot } from "../camera-move";
 import {
   arrange,
@@ -566,16 +566,8 @@ export function NameWall({
   const { width, height, durationInFrames } = useSceneConfig();
   const { isRendering } = useRemotionEnvironment();
   const frame = useSceneFrame();
-  const own = useMemo(
-    () =>
-      fontFamily && fontFamily !== "Instrument Sans"
-        ? fontFamily
-        : loadFont("normal", {
-            weights: ["500", "600"],
-            subsets: ["latin", "latin-ext"],
-          }).fontFamily,
-    [fontFamily],
-  );
+  const own = fontFamily || SCENE_FONT;
+  useSceneFont(own);
   const family = familyOf(own);
 
   // Lists written directly into the JSX are new on every frame. Their content is what counts.

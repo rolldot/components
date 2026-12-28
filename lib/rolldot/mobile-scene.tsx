@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill } from "remotion";
 import { useSceneConfig, useSceneFrame } from "@/lib/rolldot/frame-rate";
+import { useSceneFont } from "@/lib/rolldot/scene-font";
 import {
   type Schedule,
   type Timing,
@@ -44,6 +45,7 @@ export function MobileStage({
   background?: string;
   fontFamily?: string;
 }) {
+  useSceneFont(fontFamily);
   const { width, height } = useSceneConfig();
   const zoom = Math.min(width / 1920, height / 1080) * scale;
   return (

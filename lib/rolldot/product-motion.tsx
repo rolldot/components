@@ -1,7 +1,8 @@
 "use client";
 import type { CSSProperties, ReactNode } from "react";
-import { useSceneFrame, useSceneConfig } from "@/lib/rolldot/frame-rate";
+import { useSceneConfig, useSceneFrame } from "@/lib/rolldot/frame-rate";
 import { useGlide } from "@/lib/rolldot/glide";
+import { useSceneFont } from "@/lib/rolldot/scene-font";
 
 export interface ProductMotionProps {
   theme?: "dark" | "light";
@@ -38,6 +39,7 @@ export function useProductMotion({
   delay = 0,
   speed = 1,
 }: ProductMotionProps) {
+  useSceneFont(fontFamily);
   const { width, height, durationInFrames } = useSceneConfig();
   const frame = (useSceneFrame() - delay) * speed;
   const glide = useGlide();
