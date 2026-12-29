@@ -1,6 +1,6 @@
 # Rolldot components
 
-80 React components for launch films, product demos and release videos in [Remotion](https://www.remotion.dev). You copy the source into your project and change it there.
+81 React components for launch films, product demos and release videos in [Remotion](https://www.remotion.dev). You copy the source into your project and change it there.
 
 See every component move at [rolldot.dev](https://rolldot.dev/docs/getting-started/introduction).
 
@@ -39,6 +39,7 @@ The [installation guide](https://rolldot.dev/docs/getting-started/installation) 
 - [Team Cursors](https://rolldot.dev/docs/camera/team-cursors): Films a team at work on your React interface. Named mouse pointers go to the elements they work on, one after another, the camera follows in close-up and settles on the whole screen with every pointer at rest.
 - [Opening Line](https://rolldot.dev/docs/camera/opening-line): Opens your film on one statement under a wall lamp. The lamp comes on from left to right, the camera travels with its light along the first line, and the light then reaches down for the rest.
 - [Metric Tape](https://rolldot.dev/docs/camera/metric-tape): Shows the one figure your film rests on, read off a measuring tape. The tape runs under a fixed mark, slows down and stops at your value, all in one camera move.
+- [Customer Quote](https://rolldot.dev/docs/camera/customer-quote): One sentence a customer said, as a shot of its own. The camera reads it line by line from close by and steps back, the key phrase lifts off the wall in your color, and the name plate rises last.
 
 ### Transitions
 
