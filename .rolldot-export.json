@@ -183,9 +183,18 @@
   "lib/rolldot/scene-style.ts": "6620bbca2036e95e99962c7665d0800e87b6d99509a4316470119180420d4f58",
   "lib/rolldot/glide.ts": "c2e611716ac6d063a6751fd88ce88ae141f1a7df9a436affe8c3afec22539ee5",
   "lib/rolldot/timeline.ts": "710ec5cfbe88c46cbaccc4aca97484d0b52a67c06291288cd9fbf4af07ea62c5",
+  ".github/assets/showcase/camera-move.webp": "7dc9af5234806bc6575675415d513b89c908bc1d5d7da4c5c0fd31466bdef6dd",
+  ".github/assets/showcase/product-spotlight.webp": "f7f4c16db715b37b32c2a255ca13877b4bb56217a0ff7e72f05e38cb12e72af7",
+  ".github/assets/showcase/device-continuity.webp": "6a3a90c8ea46a522d7c2caa65d2c2347ea4113ba09606e6ec526526581821372",
+  ".github/assets/showcase/terminal-run.webp": "597962dafbaf6973b08df3608844ef6f70ccfb4d540a29dbd0174cb3b48bf675",
+  ".github/assets/showcase/diff-review.webp": "33ccb65ee0d075124858b67eea4af1750b45321a56942546dd482258d231378e",
+  ".github/assets/showcase/payment-card.webp": "1a283fd8a538ef3d9706463fb4fb058554d40cdbc825027e553b5583ddecbfdd",
+  ".github/assets/showcase/smartphone-mockup.webp": "3b762c9c6eeb9d791f1b309419410d7aa4086eeff9e505087e68e8aeda7cfa15",
+  ".github/assets/showcase/dot-wall.webp": "0eb48712dd725422830967b9067b60598466bfd2974f3fa5edd00cd82c52b08a",
+  ".github/assets/banner.png": "5e00b0a03f7eb1d1f2173fd5cf7ec4b19eeb39d63ee21be170b11b133ba85f81",
   "LICENSE": "157773886394022998316e1b8b0ff9344687f795fcf202a61c0dbb7eaa85a785",
   ".gitignore": "e41e47a1d749ffd139d9fc2cd7ae2f40454d162c8378778c7e326586869363d7",
-  "package.json": "dbe0005e61a928668b5de7dfe95aa2eb896616cbcc2372da37ea585837188afe",
+  "package.json": "eabad1a343f328b336c8b56c02be5c903e185217ef387cc2fdea2080fb9685af",
   "tsconfig.json": "f50859ddc2b3e96de9909be978721ffd9979c926728bff056b9f1cf67ae21998",
-  "README.md": "5024ed44d6a3dfaf58584f639da0edfc37f48daa08bc7bbd4adb4d5a7aceff1d"
+  "README.md": "1fdbe6f02d0c8af01b49c7dcdc3dd4fcb3439afcdb25b10569898746140352c2"
 }
