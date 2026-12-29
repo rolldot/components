@@ -1,6 +1,6 @@
 # Rolldot components
 
-70 React components for launch films, product demos and release videos in [Remotion](https://www.remotion.dev). You copy the source into your project and change it there.
+78 React components for launch films, product demos and release videos in [Remotion](https://www.remotion.dev). You copy the source into your project and change it there.
 
 See every component move at [rolldot.dev](https://rolldot.dev/docs/getting-started/introduction).
 
@@ -31,10 +31,18 @@ The [installation guide](https://rolldot.dev/docs/getting-started/installation) 
 - [Camera Move](https://rolldot.dev/docs/camera/camera-move): Films your own React interface in one continuous camera move, with a macro lens, one lamp and real depth of field.
 - [Name Wall](https://rolldot.dev/docs/camera/name-wall): Hangs your sentence in a wall of names. The first line says the problem while three names go out, the second catches them on small cards, all in one camera move.
 - [Dot Wall](https://rolldot.dev/docs/camera/dot-wall): Ends your film on a wall of fine dots. They light up as your logo, then a wave of light writes your sentence and address, all in one camera move.
+- [Terminal Run](https://rolldot.dev/docs/camera/terminal-run): Films a terminal window in one camera move. The command is typed in close-up, the output runs while the camera pulls back, and it settles on the result line in your accent color.
+- [Editor Type](https://rolldot.dev/docs/camera/editor-type): Films a code editor in one camera move. The first line is typed in close-up, the file fills while the camera pulls back, and it settles on the line that matters, lifted in your accent color.
+- [Diff Review](https://rolldot.dev/docs/camera/diff-review): Films a code change in one camera move. The old line is struck in close-up, the new lines are typed below it while the camera pulls back, and it settles on the new lines, lifted in your accent color.
+- [Screenshot Move](https://rolldot.dev/docs/camera/screenshot-move): Films one screenshot of your product in a single camera move. The picture stands in a dark room as a window, the camera goes from spot to spot in close-up and settles on the whole screen.
+- [Screenshot Walk](https://rolldot.dev/docs/camera/screenshot-walk): Films several screenshots of your product, one after another, in a single camera move. The pictures float side by side on a dark wall as a row of windows, the camera pauses on one detail of each and settles on the last one.
+- [Team Cursors](https://rolldot.dev/docs/camera/team-cursors): Films a team at work on your React interface. Named mouse pointers go to the elements they work on, one after another, the camera follows in close-up and settles on the whole screen with every pointer at rest.
 
 ### Transitions
 
 - [Fold Wipe](https://rolldot.dev/docs/transitions/fold-wipe): Sweep four diagonal sheets of color across the cut between two Remotion scenes.
+- [Focus Cut](https://rolldot.dev/docs/transitions/focus-cut): Cuts between two Remotion scenes by racking focus. The outgoing scene falls out of focus like a lens losing it, the frame is soft light for a moment, and the incoming scene is pulled sharp.
+- [Cross Dissolve](https://rolldot.dev/docs/transitions/cross-dissolve): Changes softly from one Remotion scene to the next, the way a film dissolve looks. The incoming scene is exposed over the outgoing one, the frame keeps its light all the way, and both pictures go slightly soft half-way so two sharp texts never overlap at full contrast.
 
 ### Product scenes
 
