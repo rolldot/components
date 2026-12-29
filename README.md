@@ -18,7 +18,7 @@
   &nbsp;·&nbsp;
   <a href="#install"><b>Install</b></a>
   &nbsp;·&nbsp;
-  <a href="https://rolldot.dev/templates"><b>Templates</b></a>
+  <a href="#free-remotion-templates"><b>Templates</b></a>
 </p>
 
 Rolldot is a free library of 83 [Remotion](https://www.remotion.dev) components for launch films, product demos and release videos in React: camera moves over your own interface, terminal runs, dashboards, phone mockups, transitions and closing logos. You add the source to your project with the shadcn CLI and change it there. Everything here is MIT licensed.
@@ -79,6 +79,24 @@ Rendered from the components themselves, with sample content. Select a clip to t
 </td>
 </tr>
 </table>
+
+## Free Remotion templates
+
+9 finished product films at 1920 × 1080 and 30 fps. Open one in the browser, change its text, colors, images and scenes, then export an MP4. Or download the React project and render it with `npm install` and `npm run render`.
+
+| Template | For | Length | What happens | React project |
+| --- | --- | --- | --- | --- |
+| [Orbit](https://rolldot.dev/templates/orbit-team) | B2B SaaS | 36 s | Bring a designer into a shared workspace, finish a launch cover together and send the approved design to Fennock. | [ZIP](https://rolldot.dev/templates/orbit-team.zip) |
+| [Ostway](https://rolldot.dev/templates/ostway) | Mobile app | 32 s | Book a window seat through the Alps. Swipe through destinations, choose a departure and follow a platform change on the lock screen. | [ZIP](https://rolldot.dev/templates/ostway.zip) |
+| [Bodeca](https://rolldot.dev/templates/bodeca) | E-commerce | 34 s | Follow a silver speaker from checkout to the doorstep. A single order connects payment, packing, live tracking and a week of sales. | [ZIP](https://rolldot.dev/templates/bodeca.zip) |
+| [Rill](https://rolldot.dev/templates/rill) | Business banking | 32 s | Trace a $24,000 deposit through invoice approval, payment and a cash reserve. Nine scenes with a metallic card, a live balance chart and music. | [ZIP](https://rolldot.dev/templates/rill.zip) |
+| [Aster](https://rolldot.dev/templates/aster) | AI research assistant | 36 s | Follow an AI assistant from a spike in signups to the original newsletter mention, then turn the evidence into a team brief. | [ZIP](https://rolldot.dev/templates/aster.zip) |
+| [Vela](https://rolldot.dev/templates/vela) | SaaS launch film | 36 s | Follow a shipping bug from the first customer report to a tested fix and three replies. Nine scenes with camera moves, music and synchronized key clicks. | [ZIP](https://rolldot.dev/templates/vela.zip) |
+| [Plenra](https://rolldot.dev/templates/plenra) | Product launch | 13 s | Move from a chrome title study into a design workspace, then finish the edit on screen. | [ZIP](https://rolldot.dev/templates/plenra.zip) |
+| [Fennock](https://rolldot.dev/templates/fennock) | Feature reveal | 12.5 s | Press a shortcut, find a command and capture a region of the screen. | [ZIP](https://rolldot.dev/templates/fennock.zip) |
+| [Monthra](https://rolldot.dev/templates/monthra) | Data story | 13 s | Turn a month of daily figures into a report with linked charts and a closing growth metric. | [ZIP](https://rolldot.dev/templates/monthra.zip) |
+
+The template code is MIT licensed. Some projects include AI-generated music, with its terms in `AUDIO-LICENSE.txt`.
 
 ## Install
 

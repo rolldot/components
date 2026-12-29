@@ -57,7 +57,10 @@ export function StreamingResponse(props: StreamingResponseProps) {
   const edge = dark ? "#faf8f31c" : "#1a19181f";
   const compact = width < 540;
   const finished = elements.every((word) => frame >= word.end);
-  const cursor = elements.findLastIndex((word) => word.progress(frame) >= 0.35);
+  const cursor = elements.reduce(
+    (last, word, index) => (word.progress(frame) >= 0.35 ? index : last),
+    -1,
+  );
   const pulse = 0.75 + 0.25 * Math.cos(frame * 0.32);
   return (
     <ProductStage

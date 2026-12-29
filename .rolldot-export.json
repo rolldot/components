@@ -21,7 +21,7 @@
   "components/rolldot/agent-activity/timeline.ts": "36c9038a21dbb1882e9649aecb2c0b5166029c08d5adc728498cdc1c9f5f1ff5",
   "components/rolldot/result-reveal/index.tsx": "ecb612571d6e3052e2f1e1cd5be8c48ccf9ea48b4a45f51cade771e52f51f215",
   "components/rolldot/result-reveal/timeline.ts": "08b20530a3dbc8f6f411a626044312000bfab45cfa82f0857ca6ccb89512508b",
-  "components/rolldot/streaming-response/index.tsx": "e162589c68184874446991307078aef2bf5d9837bc9e87e4b2ce8c93e6b5706b",
+  "components/rolldot/streaming-response/index.tsx": "cfcbf868f6a7a675942734c0e01c243541c3081a575837fd2306a49886bbeba2",
   "components/rolldot/streaming-response/timeline.ts": "addce7a3bf9e2da9a62f009cb39d5452448883673f4beb7949c8cba5ec101f3d",
   "components/rolldot/approval-action/index.tsx": "21e0ce5f005a84b8c481631faf61f4a7ab1ea3fd536537481c81cfe119ba0662",
   "components/rolldot/approval-action/timeline.ts": "6638fe4bf2fe875e10ef749c98ebf719a4bb4c9b1b4c369eef396d35ecee55a3",
@@ -198,5 +198,5 @@
   ".gitignore": "e41e47a1d749ffd139d9fc2cd7ae2f40454d162c8378778c7e326586869363d7",
   "package.json": "eabad1a343f328b336c8b56c02be5c903e185217ef387cc2fdea2080fb9685af",
   "tsconfig.json": "f50859ddc2b3e96de9909be978721ffd9979c926728bff056b9f1cf67ae21998",
-  "README.md": "4bac35652acedf2158ae145092e164d3ab85864e60106254399a79d87fa5793a"
+  "README.md": "5c1777a20add701bfed07ea54a3e2fe655608e4ee56b161b714f7488eb4459dd"
 }
