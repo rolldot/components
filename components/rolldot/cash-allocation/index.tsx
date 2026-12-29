@@ -3,6 +3,7 @@ import { useId } from "react";
 import { AbsoluteFill } from "remotion";
 import {
   allocation,
+  backdrop,
   decimals,
   ease,
   type FinanceProps,
@@ -70,13 +71,15 @@ export function CashAllocation(props: CashAllocationProps) {
 
   return (
     <FinanceStage {...props}>
-      <AbsoluteFill
-        style={{
-          background:
-            props.background ??
-            "radial-gradient(ellipse at 70% 53%,#26352e,#0c1311 56%,#0a0f0d)",
-        }}
-      >
+      <AbsoluteFill>
+        <div
+          style={{
+            ...backdrop,
+            background:
+              props.background ??
+              "radial-gradient(ellipse at 70% 53%,#26352e,#0c1311 56%,#0a0f0d)",
+          }}
+        />
         <svg
           width="1920"
           height="1080"

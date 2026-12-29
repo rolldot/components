@@ -631,6 +631,8 @@ const SampleBoard = ({
       background: style.surface.base,
       color: style.text.main,
       fontFamily: `"${SCENE_FONT}", system-ui, sans-serif`,
+      // Stated here, or the base styles of a project with Tailwind would change it.
+      lineHeight: "normal",
     }}
   >
     <div

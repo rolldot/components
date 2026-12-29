@@ -1,22 +1,22 @@
 "use client";
 
 import {
-  type ProductMotionProps,
-  useProductMotion,
-  ProductPointer,
-  samplePointer,
-  ProductStage,
-  motionEase,
-  motionSpring,
   motionClamp,
   motionClip,
+  motionEase,
+  motionSpring,
+  type ProductMotionProps,
+  ProductPointer,
+  ProductStage,
+  samplePointer,
+  useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import {
-  type MotionCursorId,
-  motionCursorTimeline,
   cursorPoints,
+  type MotionCursorId,
   type MotionPoint,
+  motionCursorTimeline,
 } from "./timeline";
 export interface MotionCursorProps extends ProductMotionProps {
   /** Pointer stops `{ frame, x, y, click?, bend? }`, with frame in frames at 30 fps. Without it, a built-in click path runs. */
@@ -111,39 +111,66 @@ export function MotionCursor(props: MotionCursorProps) {
         <div
           style={{
             ...scene.panel,
-            width: 368,
+            position: "relative",
+            width: "max-content",
+            minWidth: 368,
+            maxWidth: 940,
             height: 112,
             borderRadius: 31,
-            padding: "0 37px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 18,
             fontSize: 38,
             fontWeight: 600,
             letterSpacing: "-.045em",
             transform: `scale(${1 - 0.07 * press})`,
           }}
         >
-          <svg
-            width="41"
-            height="41"
-            viewBox="0 0 32 32"
-            fill="none"
-            stroke={done ? "#38c78d" : scene.color}
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+          {/* Unseen copies of both texts, so the button is as wide as the longer one. */}
+          {[button, confirmed].map((text, i) => (
+            <div
+              key={i}
+              aria-hidden="true"
+              style={{
+                height: 0,
+                visibility: "hidden",
+                whiteSpace: "nowrap",
+                padding: "0 39px 0 98px",
+              }}
+            >
+              {text}
+            </div>
+          ))}
+          <div
             style={{
-              flexShrink: 0,
-              transform: `scale(${done ? motionSpring(age / 12) : 1})`,
+              position: "absolute",
+              inset: 0,
+              padding: "0 37px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 18,
             }}
           >
-            <path
-              d={done ? "M5 16l7 7L27 8" : "M16 21V4m-7 7 7-7 7 7M5 21v5h22v-5"}
-            />
-          </svg>
-          <span style={motionClip}>{done ? confirmed : button}</span>
+            <svg
+              width="41"
+              height="41"
+              viewBox="0 0 32 32"
+              fill="none"
+              stroke={done ? "#38c78d" : scene.color}
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                flexShrink: 0,
+                transform: `scale(${done ? motionSpring(age / 12) : 1})`,
+              }}
+            >
+              <path
+                d={
+                  done ? "M5 16l7 7L27 8" : "M16 21V4m-7 7 7-7 7 7M5 21v5h22v-5"
+                }
+              />
+            </svg>
+            <span style={motionClip}>{done ? confirmed : button}</span>
+          </div>
         </div>
         {pointer}
       </div>

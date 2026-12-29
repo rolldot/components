@@ -3,6 +3,7 @@ import { AbsoluteFill } from "remotion";
 import { StatusChange } from "@/components/rolldot/status-change";
 import {
   Barcode,
+  backdrop,
   type CommerceProps,
   CommerceStage,
   ease,
@@ -81,7 +82,8 @@ function Order({ p, f, offset }: { p: Shop; f: number; offset: number }) {
   const t = ease(f, -4, 57),
     drift = smooth(f, 0, 114);
   return (
-    <AbsoluteFill style={{ background: p.background ?? paper }}>
+    <AbsoluteFill>
+      <div style={{ ...backdrop, background: p.background ?? paper }} />
       <div
         style={{
           position: "absolute",

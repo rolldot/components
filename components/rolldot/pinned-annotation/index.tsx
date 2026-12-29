@@ -59,6 +59,11 @@ function Icon({
       strokeWidth="2"
       strokeLinejoin="round"
       strokeLinecap="round"
+      style={{
+        // In the line, also where Tailwind makes every symbol a block.
+        display: "inline",
+        verticalAlign: "baseline",
+      }}
     >
       <path d={paths[name]} />
     </svg>

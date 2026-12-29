@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { Alps } from "@/lib/rolldot/alpine-art";
 import {
   abs,
+  backdrop,
   center,
   depth,
   ease,
-  fill,
   fit,
   grey,
   Icon,
@@ -107,11 +107,11 @@ function ActivityScene({
   return (
     <>
       {options.background ? (
-        <div style={{ ...fill, background: options.background }} />
+        <div style={{ ...backdrop, background: options.background }} />
       ) : (
         <div
           style={{
-            ...fill,
+            ...backdrop,
             transform: `scale(${1.05 - 0.05 * smooth(f, 0, 120)})`,
           }}
         >

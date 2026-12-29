@@ -305,6 +305,8 @@ const Wall = ({
         overflow: "hidden",
         background: wall,
         fontFamily: `"${SCENE_FONT}", system-ui, sans-serif`,
+        // Stated here, or the base styles of a project with Tailwind would change it.
+        lineHeight: "normal",
       }}
     >
       {frames.map((frame, i) => {

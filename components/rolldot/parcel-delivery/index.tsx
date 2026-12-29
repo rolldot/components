@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { AbsoluteFill } from "remotion";
 import {
   Barcode,
+  backdrop,
   Check,
   type CommerceProps,
   CommerceStage,
@@ -248,18 +249,19 @@ function Packing({ p, f }: { p: Shop; f: number; offset: number }) {
   const turn = smooth(f, -12, 134),
     exit = p.exit ? smooth(f, 101, 20) : 0;
   return (
-    <AbsoluteFill
-      style={{
-        background:
-          p.background ?? "radial-gradient(ellipse at 42% 52%,white,#dfe3ec)",
-        overflow: "hidden",
-      }}
-    >
+    <AbsoluteFill>
+      <div
+        style={{
+          ...backdrop,
+          background:
+            p.background ?? "radial-gradient(ellipse at 42% 52%,white,#dfe3ec)",
+        }}
+      />
       <div
         style={{
           position: "absolute",
           top: 780,
-          left: 460 + 1310 * exit,
+          left: `calc(${460 + 1310 * exit}px + var(--spare-x, 0px) * ${exit})`,
           width: 1000,
           height: 167,
           borderRadius: "50%",
@@ -270,7 +272,7 @@ function Packing({ p, f }: { p: Shop; f: number; offset: number }) {
       <div
         style={{
           position: "absolute",
-          left: 960 + 1450 * exit,
+          left: `calc(${960 + 1450 * exit}px + var(--spare-x, 0px) * ${exit})`,
           top: 608 - 90 * turn,
           transform: `scale(${0.89 + 0.23 * turn})`,
         }}
@@ -285,11 +287,13 @@ function Delivered({ p, f }: { p: Shop; f: number; offset: number }) {
   const rise = ease(f, -3, 45),
     t = smooth(f, 0, 100);
   return (
-    <AbsoluteFill
-      style={{
-        background: p.background ?? "linear-gradient(150deg,#fff,#e0e5ef)",
-      }}
-    >
+    <AbsoluteFill>
+      <div
+        style={{
+          ...backdrop,
+          background: p.background ?? "linear-gradient(150deg,#fff,#e0e5ef)",
+        }}
+      />
       <div
         style={{
           position: "absolute",

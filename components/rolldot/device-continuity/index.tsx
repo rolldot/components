@@ -354,6 +354,17 @@ export function DeviceContinuity(props: DeviceContinuityProps) {
     (copyWidth * 2.12) / Math.max(1, title.length),
   );
 
+  // The room is drawn for a wide frame. In a tall or square one it grows from
+  // the edge of the floor, so the device keeps standing there.
+  const unit = Math.min(scene.width / 1200, scene.height / 675) * scene.scale;
+  const above = scene.height / unit / 2 + 257;
+  const below = scene.height / unit / 2 - 257;
+  const cover = Math.max(
+    1,
+    scene.width / unit / 4080,
+    above / 1202,
+    below / 688,
+  );
   return (
     <ProductStage scene={scene} designWidth={1200} designHeight={675}>
       <div style={{ position: "relative", width: 1200, height: 675 }}>
@@ -363,6 +374,8 @@ export function DeviceContinuity(props: DeviceContinuityProps) {
               position: "absolute",
               inset: "-90% -120%",
               overflow: "hidden",
+              transform: cover > 1 ? `scale(${cover})` : undefined,
+              transformOrigin: "50% 63.6%",
             }}
           >
             <div

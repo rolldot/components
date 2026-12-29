@@ -92,6 +92,9 @@ function Icon({ app, size }: { app: App; size: number }) {
       height={size}
       viewBox="0 0 80 80"
       style={{
+        // In the line, also where Tailwind makes every symbol a block.
+        display: "inline",
+        verticalAlign: "baseline",
         flexShrink: 0,
         overflow: "visible",
         filter: "drop-shadow(0 6px 6px #03061d45)",
@@ -108,6 +111,18 @@ function Icon({ app, size }: { app: App; size: number }) {
           <stop offset=".76" stopColor="#edf5ff" />
           <stop offset="1" stopColor={app.highlight} />
         </linearGradient>
+        {/* As a filter element: Safari draws no CSS filter inside an SVG. */}
+        <filter
+          id={`${id}c`}
+          filterUnits="userSpaceOnUse"
+          x="-10"
+          y="-10"
+          width="100"
+          height="105"
+          colorInterpolationFilters="sRGB"
+        >
+          <feDropShadow dx="0" dy="3" stdDeviation="2" floodColor="#06134850" />
+        </filter>
       </defs>
       <rect x="1" y="5" width="78" height="77" rx="22" fill={app.hue} />
       <rect x="1" y="5" width="78" height="77" rx="22" fill="#05073970" />
@@ -122,10 +137,7 @@ function Icon({ app, size }: { app: App; size: number }) {
         strokeWidth="1.5"
       />
       <path d="M5 38V21Q6 6 22 5H60Q70 6 73 16Q35 13 5 38" fill="#ffffff38" />
-      <g
-        fill={`url(#${id}s)`}
-        style={{ filter: "drop-shadow(0px 3px 2px #06134850)" }}
-      >
+      <g fill={`url(#${id}s)`} filter={`url(#${id}c)`}>
         {app.path === "mail" ? (
           <>
             <rect x="13" y="21" width="54" height="38" rx="6" fill="#abd8ff" />

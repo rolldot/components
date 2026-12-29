@@ -1,23 +1,23 @@
 "use client";
 
 import {
-  type ProductMotionProps,
-  useProductMotion,
-  ProductStage,
-  ProductPointer,
-  type PointerWaypoint,
-  samplePointer,
-  motionEase,
-  motionSpring,
   motionClamp,
   motionClip,
+  motionEase,
+  motionSpring,
+  type PointerWaypoint,
+  type ProductMotionProps,
+  ProductPointer,
+  ProductStage,
+  samplePointer,
+  useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import {
   type ActionDropdownId,
   actionDropdownTimeline,
-  dropdownTargets,
   dropdownRowAt,
+  dropdownTargets,
 } from "./timeline";
 export interface ActionDropdownProps extends ProductMotionProps {
   /** Draws only the field and its menu, without stage or pointer, to place it in your own layout. */
@@ -32,7 +32,7 @@ export interface ActionDropdownProps extends ProductMotionProps {
   selected?: number;
   /** Opens the menu above or below the field. */
   placement?: "above" | "below";
-  /** Width of the field and menu in pixels, at least 110. */
+  /** Smallest width of the field and menu in pixels. Both grow with the longest row, up to 560 pixels. */
   width?: number;
   /** Time when the menu opens, in frames at 30 fps. */
   openAt?: number;

@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill } from "remotion";
 import { useSceneConfig, useSceneFrame } from "@/lib/rolldot/frame-rate";
 import { useSceneFont } from "@/lib/rolldot/scene-font";
@@ -88,6 +88,14 @@ export function useFinanceFrame<Id extends string>(
   );
 }
 
+/** Stage pixels left over beyond one edge of the 1920 x 1080 stage: in a tall or square frame, or at a small scale. */
+const spare = (frame: number, stage: number) =>
+  `${Math.max(0, Math.ceil((frame - stage) / 2 - 0.01))}px`;
+/** Covers the whole frame from inside the stage. Put the background of a scene here. */
+export const backdrop: CSSProperties = {
+  position: "absolute",
+  inset: "calc(var(--spare-y, 0px) * -1) calc(var(--spare-x, 0px) * -1)",
+};
 export function FinanceStage({
   children,
   fontFamily = "Instrument Sans",
@@ -99,7 +107,9 @@ export function FinanceStage({
 }) {
   useSceneFont(fontFamily);
   const { width, height } = useSceneConfig();
-  const zoom = Math.min(width / 1920, height / 1080);
+  const zoom = Math.min(width / 1920, height / 1080) * scale;
+  const x = spare(width / zoom, 1920);
+  const y = spare(height / zoom, 1080);
   return (
     <AbsoluteFill
       style={{
@@ -118,8 +128,10 @@ export function FinanceStage({
           height: 1080,
           top: "50%",
           left: "50%",
-          overflow: "hidden",
-          transform: `translate(-50%, -50%) scale(${zoom * scale})`,
+          // Without anything left over, the stage ends where the frame does.
+          overflow: x === "0px" && y === "0px" ? "hidden" : undefined,
+          ...({ "--spare-x": x, "--spare-y": y } as CSSProperties),
+          transform: `translate(-50%, -50%) scale(${zoom})`,
         }}
       >
         {children}

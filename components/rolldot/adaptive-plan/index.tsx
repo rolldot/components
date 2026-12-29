@@ -579,6 +579,13 @@ export function AdaptivePlan(props: AdaptivePlanProps) {
   const work = motionEase(1.7 * insert);
   const strip = motionEase((insert - 0.36) / 0.64);
   const incoming = motionEase(progress("open") * 2.7);
+  // The light is drawn for a wide frame. Grow it to cover a tall or square one.
+  const unit = Math.min(scene.width / 1440, scene.height / 810) * scene.scale;
+  const cover = Math.max(
+    1,
+    scene.width / unit / 4320,
+    scene.height / unit / 2430,
+  );
   return (
     <ProductStage scene={scene} designWidth={1440} designHeight={810}>
       <div
@@ -594,6 +601,7 @@ export function AdaptivePlan(props: AdaptivePlanProps) {
             style={{
               position: "absolute",
               inset: "-100%",
+              transform: cover > 1 ? `scale(${cover})` : undefined,
               background: dark
                 ? "linear-gradient(123deg,#06101a 28%,#213e4e 43%,#0a1d2b 45%,#102839 55%,#05131f 66%)"
                 : "linear-gradient(123deg,#adbfce 28%,#deeaf1 43%,#bacbd6 45%,#cedfe8 55%,#edf6fc 66%)",

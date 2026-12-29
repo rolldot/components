@@ -2,6 +2,7 @@
 import { type ReactNode, useId } from "react";
 import { AbsoluteFill } from "remotion";
 import {
+  backdrop,
   center,
   cents,
   ease,
@@ -65,13 +66,15 @@ export function PaymentTransfer(props: PaymentTransferProps) {
 
   return (
     <FinanceStage {...props}>
-      <AbsoluteFill
-        style={{
-          background:
-            props.background ??
-            `radial-gradient(ellipse at ${17 + flow * 66}% 51%,${accent}21, transparent 40%),${ink}`,
-        }}
-      >
+      <AbsoluteFill>
+        <div
+          style={{
+            ...backdrop,
+            background:
+              props.background ??
+              `radial-gradient(ellipse at ${17 + flow * 66}% 51%,${accent}21, transparent 40%),${ink}`,
+          }}
+        />
         <svg
           width="1920"
           height="1080"

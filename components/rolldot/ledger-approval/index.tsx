@@ -68,6 +68,11 @@ function Clip() {
         viewBox="0 0 32 90"
         fill="none"
         strokeLinecap="round"
+        style={{
+          // In the line, also where Tailwind makes every symbol a block.
+          display: "inline",
+          verticalAlign: "baseline",
+        }}
       >
         <path
           d="M25 14V67A10 10 0 0 1 5 67V15C5 1 29 1 29 16V19"
@@ -503,7 +508,12 @@ export function LedgerApproval(props: LedgerApprovalProps) {
                   width="26"
                   height="26"
                   viewBox="0 0 26 26"
-                  style={{ verticalAlign: "middle", marginRight: 9 }}
+                  style={{
+                    // In the line, also where Tailwind makes every symbol a block.
+                    display: "inline",
+                    verticalAlign: "middle",
+                    marginRight: 9,
+                  }}
                 >
                   <rect
                     width="26"

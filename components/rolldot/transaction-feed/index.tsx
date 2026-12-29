@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { AbsoluteFill } from "remotion";
 import {
+  backdrop,
   center,
   cents,
   decimals,
@@ -132,15 +133,15 @@ export function TransactionFeed(props: TransactionFeedProps) {
   const [whole, fraction] = money(cents(balance) / 100, currency, 2).split(".");
   return (
     <FinanceStage {...props}>
-      <AbsoluteFill
-        style={{
-          ...center,
-          background:
-            props.background ??
-            "linear-gradient(132deg,#e1e9e7,#f6f7f6 42%,#c9d6d3)",
-          color: ink,
-        }}
-      >
+      <AbsoluteFill style={{ ...center, color: ink }}>
+        <div
+          style={{
+            ...backdrop,
+            background:
+              props.background ??
+              "linear-gradient(132deg,#e1e9e7,#f6f7f6 42%,#c9d6d3)",
+          }}
+        />
         <div
           style={{
             position: "relative",

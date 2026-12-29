@@ -7,6 +7,7 @@ import { Alps } from "@/lib/rolldot/alpine-art";
 import {
   abs,
   Brand,
+  backdrop,
   center,
   depth,
   fill,
@@ -319,7 +320,7 @@ function CarouselShot({ p, f, options }: CarouselView) {
     <>
       <div
         style={{
-          ...fill,
+          ...backdrop,
           background:
             options?.background ??
             "linear-gradient(140deg,#f9fcff,#e6f4ff 53%,#b5daec)",
@@ -327,7 +328,7 @@ function CarouselShot({ p, f, options }: CarouselView) {
       />
       <div
         style={{
-          ...fill,
+          ...backdrop,
           opacity: options?.background ? 0 : flick,
           background: "radial-gradient(ellipse at 52% 43%,#fff1d2,#ec8a65)",
         }}

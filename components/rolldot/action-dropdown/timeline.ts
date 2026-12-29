@@ -9,6 +9,23 @@ export interface DropdownLayout {
   width?: number;
   placement?: "above" | "below";
 }
+/** Rough width of a text in its own font size, on the safe side. */
+const textUnits = (text: string) =>
+  Array.from(text).reduce(
+    (sum, c) =>
+      sum +
+      (/[ .,:;'!|iljt]/.test(c)
+        ? 0.33
+        : /[mwMW@%]/.test(c)
+          ? 0.92
+          : /[\u2e80-\uffff]/.test(c) || c.length > 1
+            ? 1.1
+            : /[\p{Ll}\d]/u.test(c)
+              ? 0.57
+              : 0.72),
+    0,
+  );
+
 // All coordinates are local to the trigger, before transforms.
 export function dropdownTargets({
   options = dropdownOptions,
@@ -22,7 +39,9 @@ export function dropdownTargets({
     Math.max(0, Math.min(rows.length - 1, Math.round(n)));
   const menuHeight = rows.length * 54 + 18;
   const top = placement === "below" ? 72 : -menuHeight - 10;
-  const w = Math.max(110, width);
+  // Bullet, check mark, gaps and padding take 112 pixels beside the text.
+  const longest = Math.max(...rows.map(textUnits)) * 21 + 112;
+  const w = Math.max(110, width, Math.min(longest, 560));
   return {
     rows,
     top,

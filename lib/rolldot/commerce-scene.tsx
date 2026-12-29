@@ -63,6 +63,14 @@ export function useCommerceFrame<Id extends string>(
   );
   return { f, offset: frame - f };
 }
+/** Stage pixels left over beyond one edge of the 1920 x 1080 stage: in a tall or square frame, or at a small scale. */
+const spare = (frame: number, stage: number) =>
+  `${Math.max(0, Math.ceil((frame - stage) / 2 - 0.01))}px`;
+/** Covers the whole frame from inside the stage. Put the background of a scene here. */
+export const backdrop: CSSProperties = {
+  position: "absolute",
+  inset: "calc(var(--spare-y, 0px) * -1) calc(var(--spare-x, 0px) * -1)",
+};
 export function CommerceStage({
   children,
   scale = 1,
@@ -92,6 +100,10 @@ export function CommerceStage({
           height: 1080,
           left: "50%",
           top: "50%",
+          ...({
+            "--spare-x": spare(width / zoom, 1920),
+            "--spare-y": spare(height / zoom, 1080),
+          } as CSSProperties),
           transform: `translate(-50%, -50%) scale(${zoom})`,
         }}
       >

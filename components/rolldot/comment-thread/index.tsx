@@ -186,33 +186,136 @@ export function CommentThread(props: CommentThreadProps) {
             ...row,
             ...abs,
             left: 42,
+            right: 40,
             top: 0,
-            height: 111,
-            gap: 16,
-            fontSize: 32,
-            fontWeight: 640,
-            maxWidth: 536,
+            justifyContent: "space-between",
+            alignItems: "flex-start",
           }}
         >
-          <svg
-            viewBox="0 0 40 40"
-            width={39}
-            height={39}
-            aria-hidden="true"
-            style={{ flexShrink: 0 }}
+          <div
+            style={{
+              ...row,
+              height: 111,
+              gap: 16,
+              fontSize: 32,
+              fontWeight: 640,
+              minWidth: 0,
+              maxWidth: 536,
+            }}
           >
-            <path
-              d="M8 5H31Q37 5 37 12V24Q37 30 30 30H18L8 37V30Q3 30 3 24V12Q3 5 8 5Z"
-              fill={accent}
-            />
-            <path
-              d="M12 14H28M12 21H22"
-              stroke={dark ? "#19172e" : "white"}
-              strokeWidth={3}
-              strokeLinecap="round"
-            />
-          </svg>
-          <span style={motionClip}>{project}</span>
+            <svg
+              viewBox="0 0 40 40"
+              width={39}
+              height={39}
+              aria-hidden="true"
+              style={{ flexShrink: 0 }}
+            >
+              <path
+                d="M8 5H31Q37 5 37 12V24Q37 30 30 30H18L8 37V30Q3 30 3 24V12Q3 5 8 5Z"
+                fill={accent}
+              />
+              <path
+                d="M12 14H28M12 21H22"
+                stroke={dark ? "#19172e" : "white"}
+                strokeWidth={3}
+                strokeLinecap="round"
+              />
+            </svg>
+            <span style={motionClip}>{project}</span>
+          </div>
+          <div
+            style={{
+              position: "relative",
+              flexShrink: 0,
+              marginTop: 27,
+              marginLeft: 20,
+              minWidth: 201,
+              maxWidth: 420,
+              height: 58,
+              borderRadius: 30,
+              color: seal > 0.5 ? good : color,
+              background:
+                seal > 0.5
+                  ? dark
+                    ? "#18382f"
+                    : "#d9f9ee"
+                  : dark
+                    ? "#ffffff0d"
+                    : "#eceefa",
+              boxShadow: `inset 0 0 0 1px ${edge}`,
+              transform: `scale(${1 - 0.058 * Math.sin(seal * Math.PI)})`,
+            }}
+          >
+            {/* Unseen copies of both texts, so the button is as wide as the longer one. */}
+            {[action, result].map((text, i) => (
+              <div
+                key={i}
+                aria-hidden="true"
+                style={{
+                  height: 0,
+                  visibility: "hidden",
+                  whiteSpace: "nowrap",
+                  padding: "0 20px 0 60px",
+                  fontWeight: 620,
+                  fontSize: 25,
+                }}
+              >
+                {text}
+              </div>
+            ))}
+            <div
+              style={{
+                ...row,
+                ...abs,
+                inset: 0,
+                padding: "0 14px",
+                justifyContent: "center",
+                gap: 10,
+              }}
+            >
+              <svg
+                width={30}
+                height={30}
+                viewBox="0 0 32 32"
+                aria-hidden="true"
+                style={{ flexShrink: 0 }}
+              >
+                <circle
+                  cx="16"
+                  cy="16"
+                  r="13"
+                  fill={good}
+                  fillOpacity={seal}
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                />
+                <path
+                  d="M10 16L14 20L22 12"
+                  stroke={
+                    seal > 0.5 ? (dark ? "#163729" : "white") : "currentColor"
+                  }
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={3}
+                  fill="none"
+                  style={{
+                    transformOrigin: "center",
+                    transform: `scale(${1 + 0.16 * Math.sin(tick * Math.PI)})`,
+                  }}
+                />
+              </svg>
+              <span
+                style={{
+                  ...motionClip,
+                  fontWeight: 620,
+                  fontSize: 25,
+                  opacity: Math.abs(1 - 2 * seal),
+                }}
+              >
+                {seal > 0.5 ? result : action}
+              </span>
+            </div>
+          </div>
         </div>
         <div
           style={{
@@ -224,67 +327,6 @@ export function CommentThread(props: CommentThreadProps) {
             background: edge,
           }}
         />
-        <div
-          style={{
-            ...abs,
-            ...row,
-            justifyContent: "center",
-            gap: 10,
-            right: 40,
-            top: 27,
-            width: 201,
-            height: 58,
-            borderRadius: 30,
-            color: seal > 0.5 ? good : color,
-            background:
-              seal > 0.5
-                ? dark
-                  ? "#18382f"
-                  : "#d9f9ee"
-                : dark
-                  ? "#ffffff0d"
-                  : "#eceefa",
-            boxShadow: `inset 0 0 0 1px ${edge}`,
-            transform: `scale(${1 - 0.058 * Math.sin(seal * Math.PI)})`,
-          }}
-        >
-          <svg width={30} height={30} viewBox="0 0 32 32" aria-hidden="true">
-            <circle
-              cx="16"
-              cy="16"
-              r="13"
-              fill={good}
-              fillOpacity={seal}
-              stroke="currentColor"
-              strokeWidth="2.4"
-            />
-            <path
-              d="M10 16L14 20L22 12"
-              stroke={
-                seal > 0.5 ? (dark ? "#163729" : "white") : "currentColor"
-              }
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={3}
-              fill="none"
-              style={{
-                transformOrigin: "center",
-                transform: `scale(${1 + 0.16 * Math.sin(tick * Math.PI)})`,
-              }}
-            />
-          </svg>
-          <span
-            style={{
-              ...motionClip,
-              maxWidth: 134,
-              fontWeight: 620,
-              fontSize: 25,
-              opacity: Math.abs(1 - 2 * seal),
-            }}
-          >
-            {seal > 0.5 ? result : action}
-          </span>
-        </div>
         <div style={{ ...abs, left: 42, top: 146 }}>
           <Portrait />
         </div>

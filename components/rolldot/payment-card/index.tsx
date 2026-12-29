@@ -2,6 +2,7 @@
 import { type ReactNode, useId } from "react";
 import { AbsoluteFill } from "remotion";
 import {
+  backdrop,
   center,
   cents,
   decimals,
@@ -256,13 +257,15 @@ export function PaymentCard(props: PaymentCardProps) {
     );
   return (
     <FinanceStage {...props}>
-      <AbsoluteFill
-        style={{
-          background:
-            props.background ??
-            `radial-gradient(ellipse at 87% 45%,${accent}23,transparent 53%),linear-gradient(120deg,#0b100f,#111916 72%,#151c1a)`,
-        }}
-      >
+      <AbsoluteFill>
+        <div
+          style={{
+            ...backdrop,
+            background:
+              props.background ??
+              `radial-gradient(ellipse at 87% 45%,${accent}23,transparent 53%),linear-gradient(120deg,#0b100f,#111916 72%,#151c1a)`,
+          }}
+        />
         {!closing && (
           <div style={{ position: "absolute", left: 128, top: 100 }}>
             <Wordmark
@@ -345,7 +348,8 @@ function Closing({
   const v = ease(f, 0, 29),
     w = ease(f, 11, 28);
   return (
-    <AbsoluteFill style={{ ...center, background: background ?? ink, gap: 44 }}>
+    <AbsoluteFill style={{ ...center, gap: 44 }}>
+      <div style={{ ...backdrop, background: background ?? ink }} />
       <div
         style={{
           position: "absolute",

@@ -79,6 +79,45 @@ function Letter({
             <stop stopColor="#fff" stopOpacity=".42" />
             <stop offset="1" stopColor="#fff" stopOpacity=".04" />
           </linearGradient>
+          {/* Shadows as filter elements: Safari draws no CSS filter inside an SVG. */}
+          <filter
+            id={`${id}cast`}
+            filterUnits="userSpaceOnUse"
+            x="-180"
+            y="-220"
+            width="360"
+            height="410"
+            colorInterpolationFilters="sRGB"
+          >
+            <feDropShadow
+              dx="0"
+              dy="16"
+              stdDeviation="14"
+              floodColor="#2c146858"
+            />
+            <feDropShadow
+              dx="0"
+              dy="2"
+              stdDeviation="3"
+              floodColor="#37165844"
+            />
+          </filter>
+          <filter
+            id={`${id}flap`}
+            filterUnits="userSpaceOnUse"
+            x="-155"
+            y="-30"
+            width="310"
+            height="165"
+            colorInterpolationFilters="sRGB"
+          >
+            <feDropShadow
+              dx="0"
+              dy="6"
+              stdDeviation="6"
+              floodColor="#16103755"
+            />
+          </filter>
         </defs>
         {[180, 220, 260, 300, 340].map((r) => (
           <circle
@@ -103,12 +142,7 @@ function Letter({
         <g
           transform={`translate(180 ${277 + 22 * (1 - open) - 29 * tuck}) rotate(${-9 * open + 14 * tuck - 4 * sent})`}
         >
-          <g
-            style={{
-              filter:
-                "drop-shadow(0 16px 14px #2c146858) drop-shadow(0 2px 3px #37165844)",
-            }}
-          >
+          <g filter={`url(#${id}cast)`}>
             <rect
               x="-126"
               y="-75"
@@ -190,7 +224,7 @@ function Letter({
             {angle <= 0 && (
               <g
                 transform={`translate(0 -72) scale(1 ${-angle})`}
-                style={{ filter: "drop-shadow(0 6px 6px #16103755)" }}
+                filter={`url(#${id}flap)`}
               >
                 <path
                   d="M-125 2Q-123 -3 -114 -3H114Q123 -3 125 2L12 94Q0 104 -12 94Z"

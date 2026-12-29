@@ -2,6 +2,7 @@
 import { AbsoluteFill } from "remotion";
 import { MetricPulse } from "@/components/rolldot/metric-pulse";
 import {
+  backdrop,
   type CommerceProps,
   CommerceStage,
   center,
@@ -83,7 +84,8 @@ function Revenue({ p, f, offset }: { p: Shop; f: number; offset: number }) {
     : 0;
   const orders = Math.round(previous + (count - previous) * motionEase(f / 87));
   return (
-    <AbsoluteFill style={{ background: p.background ?? paper, ...center }}>
+    <AbsoluteFill style={center}>
+      <div style={{ ...backdrop, background: p.background ?? paper }} />
       <div
         style={{
           width: 1584,

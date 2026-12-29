@@ -4,6 +4,7 @@ import { Img } from "remotion";
 import { Alps } from "@/lib/rolldot/alpine-art";
 import {
   abs,
+  backdrop,
   center,
   ease,
   fill,
@@ -389,10 +390,14 @@ export function SmartphoneMockup(props: SmartphoneMockupProps) {
       }
     >
       {!props.background && (
-        <div style={{ ...fill, overflow: "hidden" }}>
+        <div style={{ ...backdrop, overflow: "hidden" }}>
           <div
             style={{
-              ...abs(0, 465, 1920, 850),
+              position: "absolute",
+              left: 0,
+              top: "calc(var(--spare-y, 0px) + 465px)",
+              width: "100%",
+              height: "calc(var(--spare-y, 0px) + 850px)",
               maskImage: "linear-gradient(transparent 8%,#0007 32%,black 68%)",
               opacity: 0.78,
             }}

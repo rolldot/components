@@ -2,6 +2,7 @@
 import { AbsoluteFill } from "remotion";
 import { Action } from "@/lib/rolldot/checkout-action";
 import {
+  backdrop,
   type CommerceProps,
   CommerceStage,
   center,
@@ -80,15 +81,15 @@ function Checkout({ p, f, offset }: { p: Shop; f: number; offset: number }) {
   const enter = ease(f, -4, 45),
     zoom = smooth(f, 9, 84);
   return (
-    <AbsoluteFill
-      style={{
-        ...center,
-        background: p.background ?? "#10121b",
-        backgroundImage: p.background
-          ? undefined
-          : `radial-gradient(ellipse at 60% 35%,${p.accent}88,transparent 70%)`,
-      }}
-    >
+    <AbsoluteFill style={center}>
+      <div
+        style={{
+          ...backdrop,
+          background:
+            p.background ??
+            `radial-gradient(ellipse at 60% 35%,${p.accent}88,transparent 70%),#10121b`,
+        }}
+      />
       <div
         style={{
           width: 1396,

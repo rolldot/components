@@ -4,6 +4,7 @@ import { Phone } from "@/components/rolldot/smartphone-mockup";
 import { Alps } from "@/lib/rolldot/alpine-art";
 import {
   abs,
+  backdrop,
   Caption,
   center,
   depth,
@@ -123,7 +124,7 @@ function NotificationScene({
     <>
       <div
         style={{
-          ...fill,
+          ...backdrop,
           background:
             background ?? "linear-gradient(115deg,#161636,#5f486a 54%,#ed9573)",
         }}

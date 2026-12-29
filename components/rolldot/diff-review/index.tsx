@@ -616,6 +616,8 @@ const Window = ({
         fontWeight: 400,
         fontVariantLigatures: "none",
         letterSpacing: 0,
+        // Stated here, or the base styles of a project with Tailwind would change it.
+        lineHeight: "normal",
       }}
     >
       <div

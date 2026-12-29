@@ -226,7 +226,7 @@ export function ProductWindow(props: ProductWindowProps) {
                         opacity: reveal,
                       }}
                     >
-                      ↗ 18.4%
+                      {"↗\ufe0e 18.4%"}
                     </span>
                   </div>
                   <div

@@ -375,6 +375,13 @@ export function LinkedCharts(props: LinkedChartsProps) {
   const secondary = props.secondary ?? (dark ? "#ba9cff" : "#6f40bb");
   const dial = position / (count - 1);
   const tilt = camera ? 1 - focus + 0.17 * Math.sin(track * Math.PI) : 0;
+  // The waves are drawn for a wide frame. Grow them to cover a tall or square one.
+  const unit = Math.min(scene.width / 1200, scene.height / 675) * scene.scale;
+  const cover = Math.max(
+    1,
+    scene.width / unit / 1600,
+    scene.height / unit / 900,
+  );
   return (
     <ProductStage scene={scene} designWidth={1200} designHeight={675}>
       {props.background === undefined && (
@@ -387,7 +394,7 @@ export function LinkedCharts(props: LinkedChartsProps) {
             position: "absolute",
             left: "50%",
             top: "50%",
-            transform: `translate(-50%,-50%) scale(${1 + focus * 0.13})`,
+            transform: `translate(-50%,-50%) scale(${cover * (1 + focus * 0.13)})`,
             opacity: dark ? 0.38 : 0.28,
           }}
         >

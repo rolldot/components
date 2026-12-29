@@ -1,6 +1,7 @@
 "use client";
 import { AbsoluteFill } from "remotion";
 import {
+  backdrop,
   type CommerceProps,
   CommerceStage,
   center,
@@ -74,14 +75,15 @@ function Hero({ p, f }: { p: Shop; f: number; offset: number }) {
     out = p.exit ? smooth(f, 102, 22) : 0;
   const width = Math.min(fit(p.headline, 180, 885), fit(p.feature, 180, 885));
   return (
-    <AbsoluteFill
-      style={{
-        background:
-          p.background ??
-          "radial-gradient(ellipse at 38% 30%,white,#f3f4f8 55%,#c4cbd7)",
-        overflow: "hidden",
-      }}
-    >
+    <AbsoluteFill>
+      <div
+        style={{
+          ...backdrop,
+          background:
+            p.background ??
+            "radial-gradient(ellipse at 38% 30%,white,#f3f4f8 55%,#c4cbd7)",
+        }}
+      />
       <div
         style={{
           position: "absolute",
@@ -150,13 +152,9 @@ function End({ p, f }: { p: Shop; f: number; offset: number }) {
   const open = ease(f, -5, 33);
   return (
     <AbsoluteFill
-      style={{
-        background: p.background ?? p.accent,
-        color: "white",
-        ...center,
-        flexDirection: "column",
-      }}
+      style={{ color: "white", ...center, flexDirection: "column" }}
     >
+      <div style={{ ...backdrop, background: p.background ?? p.accent }} />
       <div style={{ opacity: open, transform: `scale(${0.88 + 0.12 * open})` }}>
         <Logo p={p} size={199} white />
       </div>

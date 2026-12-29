@@ -237,6 +237,10 @@ export function ProductModel({
     <Img
       src={imageSrc}
       style={{
+        // In the line and in its full size, also where Tailwind makes every picture a block no wider than its box.
+        display: "inline",
+        verticalAlign: "baseline",
+        maxWidth: "none",
         width: size,
         height: size,
         objectFit: "contain",

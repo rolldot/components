@@ -14,12 +14,13 @@ import {
   defaultLabels,
   type RangeSwitchId,
   rangeSwitchTimeline,
+  textUnits,
 } from "./timeline";
 
 export interface RangeSwitchProps extends ProductMotionProps {
   /** Draws only the switch and pointer, without the stage background, to place it in your own layout. */
   inline?: boolean;
-  /** Texts of the segments, in equal widths. An empty list shows the example months. */
+  /** Texts of the segments, all as wide as the longest. An empty list shows the example months. */
   labels?: string[];
   /** Segment highlighted before the click, counted from 0. Kept within the list. */
   initial?: number;
@@ -55,13 +56,13 @@ export function RangeSwitch(props: RangeSwitchProps) {
     initial + (selected - initial) * motionEase(slide.progress(frame));
   const muted = dark ? "#99999f" : "#68686e";
 
-  // Coordinates use the inside edge of the border as their origin.
-  const slot = (276 - 2 - 8) / labels.length;
-  const target = { x: 4 + (selected + 0.76) * slot, y: 33 };
-  const direction = target.x > 137 ? 1 : -1;
+  // The pointer is placed from its target in the new segment.
+  const share = (selected + 0.76) / labels.length;
+  const target = { x: 0, y: 33 };
+  const direction = share > 0.5 ? 1 : -1;
   const tip = samplePointer(
     [
-      { frame: slide.start - 27, x: target.x - direction * 68, y: 108 },
+      { frame: slide.start - 27, x: -direction * 68, y: 108 },
       { frame: slide.start - 3, ...target, bend: direction * 0.13 },
       { frame: slide.start, ...target, click: true },
     ],
@@ -75,15 +76,22 @@ export function RangeSwitch(props: RangeSwitchProps) {
     <ProductStage
       scene={scene}
       inline={inline}
-      designWidth={396}
+      // Steps back when long texts make the switch wider than its stage.
+      designWidth={Math.max(
+        396,
+        labels.length * (Math.max(...labels.map(textUnits)) * 18 + 20) + 100,
+      )}
       designHeight={224}
     >
       <div
         style={{
           ...scene.panel,
           position: "relative",
-          display: "flex",
-          width: 276,
+          display: "grid",
+          gridAutoFlow: "column",
+          gridAutoColumns: "1fr",
+          width: "max-content",
+          minWidth: 276,
           height: 48,
           padding: 4,
           borderRadius: 14,
@@ -102,8 +110,8 @@ export function RangeSwitch(props: RangeSwitchProps) {
           style={{
             position: "absolute",
             inset: "4px auto 4px 4px",
-            width: slot,
-            transform: `translateX(${slot * position}px)`,
+            width: `calc((100% - 8px) / ${labels.length})`,
+            transform: `translateX(${100 * position}%)`,
             borderRadius: 10,
             background: dark ? "#303030" : "#fff",
             boxShadow: dark
@@ -132,7 +140,7 @@ export function RangeSwitch(props: RangeSwitchProps) {
               style={{
                 ...motionClip,
                 position: "relative",
-                flex: 1,
+                padding: "0 10px",
                 textAlign: "center",
                 lineHeight: "38px",
                 color: `color-mix(in srgb, ${color} ${100 * weight}%, ${muted})`,
@@ -144,7 +152,7 @@ export function RangeSwitch(props: RangeSwitchProps) {
         })}
         {pointer && frame >= 0 && opacity > 0 && (
           <ProductPointer
-            x={tip.x}
+            x={`calc(4px + (100% - 8px) * ${share} + ${tip.x}px)`}
             y={tip.y}
             age={tip.age < 0 ? Infinity : tip.age}
             size={28}

@@ -407,6 +407,11 @@ function AppBody({
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
+          style={{
+            // In the line, also where Tailwind makes every symbol a block.
+            display: "inline",
+            verticalAlign: "baseline",
+          }}
         >
           <path d="M18 4a4 4 0 0 1 4 4v9a4 4 0 0 1-8 0V8a4 4 0 0 1 4-4M10 16a8 8 0 0 0 16 0M18 24v4M56 10h15v14H56z M71 15l6-4v12l-6-4" />
           <rect

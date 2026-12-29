@@ -207,7 +207,7 @@ const Wheel = ({
   const t = (useSceneFrame() - delay) / 30;
   const { isRendering } = useRemotionEnvironment();
   const [problem, setProblem] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
+  const [rested, setRested] = useState<number | null>(null);
   const [lost, setLost] = useState(0);
   const list = JSON.stringify([
     ...leavesFor(
@@ -248,13 +248,13 @@ const Wheel = ({
   );
 
   // Once the preview stands still there is time for the finished picture.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every new frame starts the wait again
   useEffect(() => {
-    setPaused(false);
     if (isRendering) return;
-    const timer = setTimeout(() => setPaused(true), 250);
+    const timer = setTimeout(() => setRested(t), 250);
     return () => clearTimeout(timer);
   }, [t, isRendering]);
+  // Asked of the frame itself: the next one is quick again from its first drawing on.
+  const paused = rested === t;
 
   const aspect = width / height;
   const dpr = isRendering

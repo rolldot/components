@@ -212,6 +212,8 @@ function SampleScene({
           ? "radial-gradient(75% 85% at 22% 14%, rgba(250,248,243,.1), rgba(250,248,243,.03) 45%, transparent 75%)"
           : "radial-gradient(75% 85% at 22% 14%, rgba(255,255,255,.42), rgba(255,255,255,.12) 45%, transparent 75%)",
         fontFamily: font,
+        // Stated here, or the base styles of a project with Tailwind would change it.
+        lineHeight: "normal",
         perspective: 2400 * unit,
       }}
     >

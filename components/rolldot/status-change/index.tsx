@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  type ProductMotionProps,
-  useProductMotion,
-  ProductStage,
+  motionClip,
   motionEase,
   motionSpring,
-  motionClip,
+  type ProductMotionProps,
+  ProductStage,
+  useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type StatusChangeId, statusChangeTimeline } from "./timeline";
@@ -27,7 +27,7 @@ export interface StatusChangeProps extends ProductMotionProps {
   settleAt?: number;
   /** CSS color of the end state. Replaces the color chosen by outcome. */
   resultColor?: string;
-  /** Badge width in pixels, before scaling. Longer text is cut off with an ellipsis. */
+  /** Smallest badge width in pixels, before scaling. The badge grows with its longest text, up to 500 pixels. */
   width?: number;
 
   /** Moves, trims or stretches single parts: "pending", "result". */
@@ -74,13 +74,32 @@ export function StatusChange(props: StatusChangeProps) {
           ...scene.panel,
           position: "relative",
           borderRadius: 90,
-          width,
+          width: "max-content",
+          minWidth: width,
+          maxWidth: Math.max(width, 500),
           height: 58,
           overflow: "hidden",
           transform: `scale(${1 + 0.042 * Math.sin(Math.PI * last)})`,
           boxShadow: inline ? "none" : scene.panel.boxShadow,
         }}
       >
+        {/* Unseen copies of the texts, so the badge is as wide as the longest. */}
+        {values.map((text, i) => (
+          <div
+            key={`width:${i}`}
+            aria-hidden="true"
+            style={{
+              height: 0,
+              visibility: "hidden",
+              whiteSpace: "nowrap",
+              padding: "0 19px 0 54px",
+              fontSize: 22,
+              fontWeight: 600,
+            }}
+          >
+            {text}
+          </div>
+        ))}
         {values.map((text, i) => {
           const visible = [1 - first, first * (1 - last), last][i];
           if (!visible) return null;

@@ -2,6 +2,7 @@
 import { useId } from "react";
 import { AbsoluteFill } from "remotion";
 import {
+  backdrop,
   type CommerceProps,
   CommerceStage,
   center,
@@ -14,6 +15,7 @@ import {
   smooth,
   useCommerceFrame,
 } from "@/lib/rolldot/commerce-scene";
+import { useSceneConfig } from "@/lib/rolldot/frame-rate";
 import { type ShipmentTrackingId, shipmentTrackingTimeline } from "./timeline";
 export interface ShipmentTrackingProps
   extends CommerceProps<ShipmentTrackingId> {
@@ -95,6 +97,10 @@ function StreetMap({ p, t }: { p: Shop; t: number }) {
   const uid = useId();
   const [x, y] = position(t);
   const line = route.map((point) => point.join(",")).join(" ");
+  // A tall or square frame shows more of the city above and below.
+  const { width, height } = useSceneConfig();
+  const reach = Math.max(1, (height / width) * (16 / 9));
+  const more = 1200 * (reach - 1);
   return (
     <AbsoluteFill>
       <svg
@@ -136,16 +142,16 @@ function StreetMap({ p, t }: { p: Shop; t: number }) {
         </defs>
         <rect
           x="-1600"
-          y="-1200"
+          y={600 - 1800 * reach}
           width="5400"
-          height="3600"
+          height={3600 * reach}
           fill={p.background ?? "#131925"}
         />
         <rect
           x="-1600"
-          y="-1200"
+          y={600 - 1800 * reach}
           width="5400"
-          height="3600"
+          height={3600 * reach}
           fill={`url(#${uid})`}
         />
         <path
@@ -157,9 +163,9 @@ function StreetMap({ p, t }: { p: Shop; t: number }) {
         {[
           "M-1000 928H800L1486 242H2500",
           "M-60 152H754L1530 928H2700",
-          "M79 -600V1750M1701 -620V1900",
+          `M79 ${-600 - more}V${1750 + more}M1701 ${-620 - more}V${1900 + more}`,
           "M-400 485H2200",
-          "M-300 275H2200M993 -500V1600",
+          `M-300 275H2200M993 ${-500 - more}V${1600 + more}`,
         ].map((d) => (
           <g key={d}>
             <path d={d} stroke="#161c27" strokeWidth="31" fill="none" />
@@ -297,9 +303,8 @@ function Tracking({ p, f }: { p: Shop; f: number; offset: number }) {
     pull = ease(f, -5, 107),
     arrived = smooth(f, 109, 11);
   return (
-    <AbsoluteFill
-      style={{ background: ink, color: "white", overflow: "hidden" }}
-    >
+    <AbsoluteFill style={{ color: "white" }}>
+      <div style={{ ...backdrop, background: ink }} />
       <div
         style={{
           position: "absolute",
@@ -311,8 +316,7 @@ function Tracking({ p, f }: { p: Shop; f: number; offset: number }) {
       </div>
       <div
         style={{
-          position: "absolute",
-          inset: 0,
+          ...backdrop,
           background: "linear-gradient(145deg,#070c18dc,transparent 54%)",
         }}
       />

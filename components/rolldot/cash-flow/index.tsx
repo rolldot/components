@@ -2,6 +2,7 @@
 import { useId } from "react";
 import { AbsoluteFill } from "remotion";
 import {
+  backdrop,
   cashSeries,
   center,
   decimals,
@@ -84,9 +85,8 @@ export function CashFlow(props: CashFlowProps) {
   const curve = `M-50 ${balances.first} H600 C645 ${balances.first} 645 441 690 441 H1065 C1110 441 1110 ${balances.last} 1155 ${balances.last} H1750`;
   return (
     <FinanceStage {...props}>
-      <AbsoluteFill
-        style={{ background: props.background ?? paper, color: ink }}
-      >
+      <AbsoluteFill style={{ color: ink }}>
+        <div style={{ ...backdrop, background: props.background ?? paper }} />
         <div
           style={{
             position: "absolute",
@@ -142,10 +142,10 @@ export function CashFlow(props: CashFlowProps) {
           >
             <span style={{ color: accent }}>
               {value < balances.opening
-                ? "↘"
+                ? "↘\ufe0e"
                 : value === balances.opening
                   ? "→"
-                  : "↗"}
+                  : "↗\ufe0e"}
             </span>{" "}
             {format(value - balances.opening)} net
           </div>

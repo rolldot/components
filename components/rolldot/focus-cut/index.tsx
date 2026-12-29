@@ -307,6 +307,8 @@ function SampleScene({
         backgroundImage: roomLight,
         color: look.text.main,
         fontFamily: font,
+        // Stated here, or the base styles of a project with Tailwind would change it.
+        lineHeight: "normal",
         perspective: 2400 * unit,
       }}
     >

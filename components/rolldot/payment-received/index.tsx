@@ -2,6 +2,7 @@
 
 import { AbsoluteFill } from "remotion";
 import {
+  backdrop,
   center,
   cents,
   decimals,
@@ -64,17 +65,13 @@ export function PaymentReceived(props: PaymentReceivedProps) {
     t = props.exit ? smooth(f, 74, 34) : 0;
   return (
     <FinanceStage {...props}>
-      <AbsoluteFill
-        style={{
-          ...center,
-          color: ink,
-          background: props.background ?? accent,
-        }}
-      >
+      <AbsoluteFill style={{ ...center, color: ink }}>
+        <div style={{ ...backdrop, background: props.background ?? accent }} />
         <svg
           aria-hidden="true"
           width={1920}
           height={1080}
+          overflow="visible"
           style={{ position: "absolute", inset: 0 }}
         >
           {range(60).map((i) => (
@@ -97,7 +94,7 @@ export function PaymentReceived(props: PaymentReceivedProps) {
             ...center,
             flexDirection: "column",
             gap: 25,
-            transform: `translateY(${(1 - x) * 100 - 800 * t}px) scale(${0.85 + 0.15 * x})`,
+            transform: `translateY(calc(${(1 - x) * 100 - 800 * t}px - var(--spare-y, 0px) * ${t})) scale(${0.85 + 0.15 * x})`,
           }}
         >
           <div
@@ -122,7 +119,7 @@ export function PaymentReceived(props: PaymentReceivedProps) {
                 transform: `rotate(${45 * (1 - x)}deg)`,
               }}
             >
-              <span style={{ opacity: 1 - confirm }}>↙</span>
+              <span style={{ opacity: 1 - confirm }}>{"↙\ufe0e"}</span>
               {confirm > 0 && (
                 <svg
                   aria-hidden="true"

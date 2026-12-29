@@ -60,6 +60,8 @@ export function FoldWipe(props: FoldWipeProps) {
             display: "grid",
             placeItems: "center",
             fontFamily: font,
+            // Stated here, or the base styles of a project with Tailwind would change it.
+            lineHeight: "normal",
             background:
               props.background ??
               (after ? accent : dark ? "#181a1f" : "#edf1f4"),
