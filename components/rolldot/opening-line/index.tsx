@@ -290,7 +290,7 @@ const arrange = ({
     bar,
     focus: [
       [bar.x + OVER, level],
-      [x0 + (rows.findLast((row) => row.first)?.w ?? w) - 120, level],
+      [x0 + (rows.filter((row) => row.first).at(-1)?.w ?? w) - 120, level],
       // Camera Move hangs its own lamp where the focus is: between the middle and the accent word, so it lights
       // the whole statement. An upright picture is tall for that lamp, there it hangs closer to the accent word.
       hot
