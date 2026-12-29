@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://rolldot.dev"><b>Website</b></a>
   &nbsp;·&nbsp;
-  <a href="https://rolldot.dev/#components"><b>Browse components</b></a>
+  <a href="https://rolldot.dev/docs/components"><b>Browse components</b></a>
   &nbsp;·&nbsp;
   <a href="https://rolldot.dev/docs/getting-started/introduction"><b>Docs</b></a>
   &nbsp;·&nbsp;
