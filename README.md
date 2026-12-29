@@ -25,7 +25,7 @@ Rolldot is a library of 83 React components for launch films, product demos and 
 
 ## Showcase
 
-Select a picture to watch the component move and try its settings.
+Rendered from the components themselves, with sample content. Select a clip to try its settings.
 
 <table>
 <tr>
