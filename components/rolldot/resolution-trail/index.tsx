@@ -13,15 +13,25 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type ResolutionTrailId, resolutionTrailTimeline } from "./timeline";
 
 export interface ResolutionTrailProps extends ProductMotionProps {
+  /** Draws the cards at half size without backdrop, so they sit inside your own layout. */
   inline?: boolean;
+  /** Ticket ID at the top of the main card. */
   ticket?: string;
+  /** Title of the problem. With "$50" here and "shipsFree" in both lines, the side card shows a shop checkout. */
   issue?: string;
+  /** File path above the two code lines. */
   file?: string;
+  /** Line number shown beside both code lines. Rounded and clamped to 1 through 9999. */
   line?: number;
+  /** Old code line, marked with a minus. The parts that differ from `after` are highlighted. */
   before?: string;
+  /** New code line, marked with a plus. The parts that differ from `before` are highlighted. */
   after?: string;
+  /** Name of the test run below the code. */
   suite?: string;
+  /** Number of tests that fill up as passed. Rounded and clamped to 1 through 24. */
   tests?: number;
+  /** Moves, trims or stretches single parts: "inspect", "patch", "verify", "resolve". */
   timing?: Timing<ResolutionTrailId>;
 }
 

@@ -13,12 +13,19 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type BreakpointFanId, breakpointFanTimeline } from "./timeline";
 
 export interface BreakpointFanProps extends ProductMotionProps {
+  /** Leaves out the backdrop, dot grid, toolbar and fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Site name at the top of each page layout. */
   brand?: string;
+  /** Headline of the page. Desktop and phone break it into two lines. */
   title?: string;
+  /** Label of the button under the headline. */
   action?: string;
+  /** Frame at 30 fps of the click that opens the size menu. The rest follows from it. Negative counts as 0. */
   clickAt?: number;
+  /** Shows or hides the animated mouse pointer. */
   pointer?: boolean;
+  /** Moves, trims or stretches single parts: "open", "select", "desktop", "tablet", "phone". */
   timing?: Timing<BreakpointFanId>;
 }
 

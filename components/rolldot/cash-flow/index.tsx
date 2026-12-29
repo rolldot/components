@@ -22,11 +22,17 @@ import { useTimeline } from "@/lib/rolldot/timeline";
 import { type CashFlowId, cashFlowTimeline } from "./timeline";
 
 export interface CashFlowProps extends FinanceProps<CashFlowId> {
+  /** Heading above the large balance. */
   title?: string;
+  /** Balance at the start of the line. Clamped to 0 through 99999999.99. */
   opening?: number;
+  /** Money received, which makes the line rise. Clamped to 0 through 99999999.99. */
   income?: number;
+  /** Money paid, which makes the line fall. Clamped to 0 through 99999999.99. */
   expense?: number;
+  /** Three captions on the chart, for the opening balance, the money in and the money out. */
   labels?: readonly [string, string, string];
+  /** Labels along the bottom of the chart, spread evenly from left to right. */
   ticks?: readonly string[];
 }
 export function CashFlow(props: CashFlowProps) {

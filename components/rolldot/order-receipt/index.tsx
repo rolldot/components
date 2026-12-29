@@ -24,10 +24,15 @@ import { type OrderReceiptId, orderReceiptTimeline } from "./timeline";
 export interface OrderReceiptProps
   extends CommerceProps<OrderReceiptId>,
     ListingProps {
+  /** Order number under the heading and on the receipt. */
   orderId?: string;
+  /** Large line above the order number, left of the receipt. */
   heading?: string;
+  /** First text in the status label under the order number. */
   initial?: string;
+  /** Status text shown while the order is being checked. */
   pending?: string;
+  /** Last status text, shown with a success style. An empty string shows "Live". */
   result?: string;
 }
 function sceneProps(props: OrderReceiptProps) {

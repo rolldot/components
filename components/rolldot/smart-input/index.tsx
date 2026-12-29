@@ -14,12 +14,19 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type SmartInputId, smartInputTimeline } from "./timeline";
 
 export interface SmartInputProps extends ProductMotionProps {
+  /** Draws only the typed text and caret, without card, button or pointer, to use inside your own field. */
   inline?: boolean;
+  /** Text that gets typed into the field. */
   text?: string;
+  /** Time when typing starts, in frames at 30 fps. */
   typeAt?: number;
+  /** Time when the last character is typed, in frames at 30 fps. Always after typeAt. */
   finishAt?: number;
+  /** Time of the send click, in frames at 30 fps, when the caret disappears. Never before typing ends. */
   submitAt?: number;
+  /** Types two neighboring letters in the wrong order once, then corrects them. */
   typo?: boolean;
+  /** Moves, trims or stretches single parts: "typing", "submit". */
   timing?: Timing<SmartInputId>;
 }
 

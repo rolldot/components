@@ -11,16 +11,26 @@ import {
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type StatusChangeId, statusChangeTimeline } from "./timeline";
 export interface StatusChangeProps extends ProductMotionProps {
+  /** Draws only the badge, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Badge text before the change starts. */
   initial?: string;
+  /** Badge text next to the spinner while the work runs. */
   pending?: string;
+  /** Badge text at the end. When empty, it reads "Live", "Failed" or "Done", based on outcome. */
   result?: string;
+  /** Color and icon of the end state: check mark, cross or dot. */
   outcome?: "success" | "error" | "neutral";
+  /** Time when the pending state starts to slide in, in frames at 30 fps. */
   changeAt?: number;
+  /** Time when the result starts to replace the pending state, in frames at 30 fps. Always after changeAt. */
   settleAt?: number;
+  /** CSS color of the end state. Replaces the color chosen by outcome. */
   resultColor?: string;
+  /** Badge width in pixels, before scaling. Longer text is cut off with an ellipsis. */
   width?: number;
 
+  /** Moves, trims or stretches single parts: "pending", "result". */
   timing?: Timing<StatusChangeId>;
 }
 export function StatusChange(props: StatusChangeProps) {

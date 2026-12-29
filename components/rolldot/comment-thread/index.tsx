@@ -15,17 +15,29 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type CommentThreadId, commentThreadTimeline } from "./timeline";
 
 export interface CommentThreadProps extends ProductMotionProps {
+  /** Name in the header of the comment panel. */
   project?: string;
+  /** Title on the drawn preview image. Ignored when an attachment is given. */
   cover?: string;
+  /** Name shown above the question. */
   author?: string;
+  /** Name shown above the reply after it is posted. */
   reviewer?: string;
+  /** Comment from the author that gets answered. */
   question?: string;
+  /** Answer that is typed letter by letter and then posted. */
   reply?: string;
+  /** Label of the top right button before the thread is resolved. */
   action?: string;
+  /** Label of the top right button after the thread is resolved. */
   result?: string;
+  /** Your own element in place of the preview image, in a 246 x 118 pixel box. */
   attachment?: ReactNode;
+  /** Shows the mouse pointer that sends the reply and resolves the thread. */
   showPointer?: boolean;
+  /** Draws only the 880 x 530 pixel panel, without the full-frame background. */
   inline?: boolean;
+  /** Moves, trims or stretches single parts: "enter", "type", "send", "resolve", "hold". "hold" changes nothing visible. */
   timing?: Timing<CommentThreadId>;
 }
 

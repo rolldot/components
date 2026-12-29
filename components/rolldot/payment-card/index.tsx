@@ -24,15 +24,25 @@ import { useTimeline } from "@/lib/rolldot/timeline";
 import { type PaymentCardId, paymentCardTimeline } from "./timeline";
 
 export interface PaymentCardProps extends FinanceProps<PaymentCardId> {
+  /** "title" shows two lines and the card, "balance" an amount and the card, "end" logo and closing line. */
   mode?: "title" | "balance" | "end";
+  /** Company name on the card and next to the logo. */
   brand?: string;
+  /** Card digits. Only the last four digits are shown, padded with zeros. */
   lastFour?: string;
+  /** First large line. Used only in mode "title". */
   headline?: string;
+  /** Second large line, in the accent color. Used only in mode "title". */
   feature?: string;
+  /** Small label above the amount. Used only in mode "balance". */
   caption?: string;
+  /** Amount of money in the chosen currency, from 0 to 99999999.99. Used only in mode "balance". */
   balance?: number;
+  /** Line under the company name. Used only in mode "end". */
   cta?: string;
+  /** At the end the card grows toward the camera and the text slides out. Used only in mode "title". */
   zoomOut?: boolean;
+  /** Your own logo as SVG shapes for a 64 x 64 view box. It takes the accent color. */
   logo?: ReactNode;
 }
 // The same family of engraved curves appears on the card and the closing frame.

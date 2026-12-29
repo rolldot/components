@@ -20,17 +20,26 @@ import {
   dropdownRowAt,
 } from "./timeline";
 export interface ActionDropdownProps extends ProductMotionProps {
+  /** Draws only the field and its menu, without stage or pointer, to place it in your own layout. */
   inline?: boolean;
   /** Same local pixel waypoints as MotionCursor. */
   pointerPath?: readonly PointerWaypoint[];
+  /** Row labels of the menu, up to six. An empty list shows the example rows. */
   options?: readonly string[];
+  /** Row shown in the field before the choice, counted from 0. Kept within the list. */
   initial?: number;
+  /** Row that gets chosen, counted from 0. Kept within the list. */
   selected?: number;
+  /** Opens the menu above or below the field. */
   placement?: "above" | "below";
+  /** Width of the field and menu in pixels, at least 110. */
   width?: number;
+  /** Time when the menu opens, in frames at 30 fps. */
   openAt?: number;
+  /** Time of the choice, in frames at 30 fps, at least 14 after openAt. The menu closes 10 frames later. */
   selectAt?: number;
 
+  /** Moves, trims or stretches single parts: "open", "select", "close". */
   timing?: Timing<ActionDropdownId>;
 }
 export function ActionDropdown(props: ActionDropdownProps) {

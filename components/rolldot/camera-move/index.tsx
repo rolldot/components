@@ -92,10 +92,13 @@ type Look = {
 };
 
 type Subject = {
+  /** Your interface, filmed as the screen. Without it a sample app is shown, and `size`, `shots` and `pointer` must be left out. */
   children: ReactNode;
   /** Width and height of your interface in pixels. */
   size: readonly [width: number, height: number];
+  /** Where the camera goes and when. Needed with `children`, and no two shots may have the same `at`. */
   shots: readonly Shot[];
+  /** Stops of the mouse pointer in seconds: `at`, `on` and optional `click`. It fades out after the last stop. */
   pointer?: readonly Stop[];
 };
 

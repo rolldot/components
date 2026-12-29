@@ -12,13 +12,21 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type TargetTrackerId, targetTrackerTimeline } from "./timeline";
 
 export interface TargetTrackerProps extends ProductMotionProps {
+  /** Draws only the card, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Amount where the progress starts. The card shows it as percent of the target, not as a number. */
   from?: number;
+  /** Amount where the progress ends. Above the target, the dial stays full and the percent goes past 100. */
   to?: number;
+  /** Goal amount that equals 100 percent, shown top right. Rounded, at least 1. */
   target?: number;
+  /** Text before the target and the remaining amount, such as a currency sign. */
   prefix?: string;
+  /** Heading in the top left of the card. */
   label?: string;
+  /** Time for the dial to move from the start to the end amount, in frames at 30 fps. */
   duration?: number;
+  /** Moves, trims or stretches single parts: "sweep". */
   timing?: Timing<TargetTrackerId>;
 }
 

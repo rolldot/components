@@ -17,12 +17,19 @@ import {
 } from "./timeline";
 
 export interface FeedbackStackProps extends FoldSceneProps {
+  /** Headline above the cards, where `{count}` becomes the number of reports and "Three reports." is rewritten to match it. */
   title?: string;
+  /** Message texts, one card each, up to five, and an empty list shows one example card. */
   reports?: string[];
+  /** Sender names on the cards and their avatar initials, matched to reports by position. Missing names are filled in. */
   people?: string[];
+  /** Source label after each sender name, matched to reports by position. A missing entry shows only the name. */
   channels?: string[];
+  /** Short time text on the right of each card, matched to reports by position. A missing entry shows nothing. */
   times?: string[];
+  /** Folds the cards into a tight stack after all of them have arrived. */
   collapse?: boolean;
+  /** Moves, trims or stretches single parts: "heading", "card:0", "card:1" and so on, "fold". */
   timing?: Timing<FeedbackStackId>;
 }
 

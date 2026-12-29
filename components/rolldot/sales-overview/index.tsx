@@ -25,7 +25,9 @@ export interface SalesOverviewProps
   extends CommerceProps<SalesOverviewId>,
     StoreBrand,
     PriceProps {
+  /** Seven order counts, Monday to Sunday (list or comma-separated). Limited to 0 to 99999, invalid is 0. */
   dailyOrders?: string | readonly number[];
+  /** Last week's order total, limited to 0 to 99999. Revenue and order counts start from this value. */
   previousOrders?: number;
 }
 function sceneProps(props: SalesOverviewProps) {

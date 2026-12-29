@@ -20,10 +20,15 @@ import { useTimeline } from "@/lib/rolldot/timeline";
 import { type CashAllocationId, cashAllocationTimeline } from "./timeline";
 
 export interface CashAllocationProps extends FinanceProps<CashAllocationId> {
+  /** Heading above the two amounts. */
   title?: string;
+  /** Money that the ring splits into two parts. Clamped to 0 through 99999999.99. */
   total?: number;
+  /** Share of the total held back, in percent. Clamped to 0 through 100. */
   reservePercent?: number;
+  /** Name of the held back part, shown with its share and amount. */
   reserveLabel?: string;
+  /** Name of the remaining part, shown with its share and amount. */
   availableLabel?: string;
 }
 // Orthographic projection of a ribbed ring. The reserve lifts out of the stack.

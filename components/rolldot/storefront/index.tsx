@@ -22,8 +22,11 @@ import { type StorefrontId, storefrontTimeline } from "./timeline";
 export interface StorefrontProps
   extends CommerceProps<StorefrontId>,
     ListingProps {
+  /** Small gray line above the product name. */
   category?: string;
+  /** Label of the buy button. An arrow is added after it. */
   button?: string;
+  /** Shows the mouse pointer that clicks the buy button. The button presses even without it. */
   showCursor?: boolean;
 }
 function sceneProps(props: StorefrontProps) {

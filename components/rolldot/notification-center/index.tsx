@@ -17,16 +17,27 @@ import {
 } from "./timeline";
 
 export interface NotificationCenterProps extends ProductMotionProps {
+  /** Name in the top bar, next to the bell. */
   project?: string;
+  /** Title above the list of notifications. */
   heading?: string;
+  /** Text of the first notification, which gets opened and read. */
   update?: string;
+  /** Line with a green check that appears under the first notification when it opens. */
   detail?: string;
+  /** Text of the second notification. */
   second?: string;
+  /** Text of the third notification, already marked as read. */
   third?: string;
+  /** Label of the button that marks everything as read. */
   action?: string;
+  /** Label that replaces the button label after everything is marked as read. */
   result?: string;
+  /** Shows the mouse pointer that clicks through the inbox. */
   showPointer?: boolean;
+  /** Draws only the 780 x 572 pixel inbox, without the full-frame background. */
   inline?: boolean;
+  /** Moves, trims or stretches single parts: "enter", "open", "read", "clear", "hold". "hold" changes nothing visible. */
   timing?: Timing<NotificationCenterId>;
 }
 

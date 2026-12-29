@@ -23,10 +23,15 @@ import { type ExpressCheckoutId, expressCheckoutTimeline } from "./timeline";
 export interface ExpressCheckoutProps
   extends CommerceProps<ExpressCheckoutId>,
     ListingProps {
+  /** Place shown in the "Ship to" row. */
   destination?: string;
+  /** Card digits in the "Pay with" row. Only the last four digits are shown, padded with zeros. */
   lastFour?: string;
+  /** Label of the pay button. The price is added after it. */
   button?: string;
+  /** Label of the button after the payment, next to a check mark. */
   success?: string;
+  /** Shows the mouse pointer that clicks the pay button. */
   showCursor?: boolean;
 }
 function sceneProps(props: ExpressCheckoutProps) {

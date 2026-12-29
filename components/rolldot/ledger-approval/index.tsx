@@ -13,13 +13,21 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type LedgerApprovalId, ledgerApprovalTimeline } from "./timeline";
 
 export interface LedgerApprovalProps extends ProductMotionProps {
+  /** Draws only the invoice and journal, without backdrop or 3D tilt, so it sits inside your own layout. */
   inline?: boolean;
+  /** Company name on the paper invoice. */
   vendor?: string;
+  /** Invoice number on the paper and at the top of the journal entry. */
   invoice?: string;
+  /** Invoice total, also booked as debit and credit. Clamped to 0 through 99999999.99. */
   amount?: number;
+  /** Currency the amount is formatted in. */
   currency?: "USD" | "GBP" | "EUR";
+  /** Account name in the debit row of the journal. */
   debit?: string;
+  /** Account name in the credit row of the journal. */
   credit?: string;
+  /** Moves, trims or stretches single parts: "open", "debit", "credit", "balance", "approve", "posted", "stamp". */
   timing?: Timing<LedgerApprovalId>;
 }
 

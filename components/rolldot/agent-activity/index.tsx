@@ -12,11 +12,17 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type AgentActivityId, agentActivityTimeline } from "./timeline";
 
 export interface AgentActivityProps extends ProductMotionProps {
+  /** Draws only the panel, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Task names, one row each, completed one after another. An empty list shows the example tasks. */
   steps?: string[];
+  /** Number of accounts in the header "Checked X of Y accounts", at least 1. X counts up as the steps progress. */
   total?: number;
+  /** Time for all steps together, in frames at 30 fps. Each step gets an equal share. */
   duration?: number;
+  /** Panel width in pixels, before scaling. Below 540, the tick marks are hidden and text gets smaller. */
   width?: number;
+  /** Moves, trims or stretches single parts: "step:0", "step:1" and so on. */
   timing?: Timing<AgentActivityId>;
 }
 

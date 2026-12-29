@@ -17,13 +17,21 @@ import {
 } from "./timeline";
 
 export interface DeviceContinuityProps extends ProductMotionProps {
+  /** Site name at the top of the screen. */
   brand?: string;
+  /** Large headline on the screen. */
   title?: string;
+  /** Small uppercase line above the headline. */
   category?: string;
+  /** Label of the button under the headline. */
   action?: string;
+  /** Shows the Launch button and pointer at the start. Without it the phone still waits as long before it grows. */
   launch?: boolean;
+  /** Frames at 30 fps the phone takes to turn into a laptop, at least 1. */
   duration?: number;
+  /** Your picture in the square image area of the screen, instead of the terrace drawing. */
   children?: ReactNode;
+  /** Moves, trims or stretches single parts: "launch", "expand". */
   timing?: Timing<DeviceContinuityId>;
 }
 

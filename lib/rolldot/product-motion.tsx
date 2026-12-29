@@ -5,13 +5,21 @@ import { useGlide } from "@/lib/rolldot/glide";
 import { useSceneFont } from "@/lib/rolldot/scene-font";
 
 export interface ProductMotionProps {
+  /** Dark or light version of the scene. Text and surfaces follow it. */
   theme?: "dark" | "light";
+  /** Typeface of all text. Instrument Sans loads by itself, load any other one yourself. */
   fontFamily?: string;
+  /** Background of the frame, any CSS color or gradient. Replaces the colored glow. */
   background?: string;
+  /** Text color. Without it, the theme picks one. */
   ink?: string;
+  /** Main color, for highlights and active parts. */
   accent?: string;
+  /** Size of the scene in the frame. 0.8 leaves more room around it, 1.2 comes closer. */
   scale?: number;
+  /** Frames at 30 fps before the motion starts. */
   delay?: number;
+  /** 2 is twice as fast. Shorten the sequence to match. */
   speed?: number;
 }
 

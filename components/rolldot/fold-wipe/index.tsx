@@ -10,13 +10,21 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type FoldWipeId, foldWipeTimeline } from "./timeline";
 
 export interface FoldWipeProps extends FoldSceneProps {
+  /** Your scene before the wipe. Leave it out for a sample text card. */
   from?: ReactNode;
+  /** Your scene after the folded sheets have covered the cut. Leave it out for a sample text card. */
   to?: ReactNode;
+  /** Headline of the sample card before the cut. Ignored when `from` is set. */
   fromText?: string;
+  /** Headline of the sample card after the cut. Ignored when `to` is set. */
   toText?: string;
+  /** Frame at 30 fps at the middle of the wipe, where the scene changes. */
   at?: number;
+  /** Length of the wipe in frames at 30 fps, at least 2. */
   duration?: number;
+  /** Way the sheets sweep across the picture. */
   direction?: "left" | "right";
+  /** Moves, trims or stretches single parts: "wipe". */
   timing?: Timing<FoldWipeId>;
 }
 

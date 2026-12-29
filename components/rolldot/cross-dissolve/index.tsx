@@ -35,13 +35,17 @@ export interface CrossDissolveProps {
   lift?: number;
   /** Lens breathing: how much the picture grows half-way. 0.01 is one percent. */
   breathe?: number;
+  /** Dark or light look of the two sample scenes. Your own scenes are not changed. */
   theme?: SceneTheme;
   /** The accent of the sample scenes. */
   accent?: string;
   /** The typeface of the sample scenes. */
   fontFamily?: string;
+  /** Frames at 30 fps before the clock of the dissolve starts, so the whole dissolve happens later. */
   delay?: number;
+  /** 2 makes the dissolve come twice as early and run twice as fast. Your own scenes are not sped up. */
   speed?: number;
+  /** Moves, trims or stretches single parts: "dissolve". */
   timing?: Timing<CrossDissolveId>;
 }
 

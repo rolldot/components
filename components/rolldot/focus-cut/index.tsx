@@ -37,13 +37,17 @@ export interface FocusCutProps {
   dimColor?: string;
   /** How much bright areas glow while they are soft, from 0 to 1. Defaults to 0.4, in the light theme to 0.1. Lower it for bright scenes. */
   bloom?: number;
+  /** Look of the sample scenes. It also picks the standard `dimColor` and `bloom`. */
   theme?: SceneTheme;
   /** The accent of the sample scenes. */
   accent?: string;
   /** The typeface of the sample scenes. */
   fontFamily?: string;
+  /** Frames at 30 fps before the clock of the cut starts, so the whole cut happens later. */
   delay?: number;
+  /** 2 makes the cut come twice as early and run twice as fast. Your own scenes are not sped up. */
   speed?: number;
+  /** Moves, trims or stretches single parts: "focus". */
   timing?: Timing<FocusCutId>;
 }
 

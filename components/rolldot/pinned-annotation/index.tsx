@@ -14,13 +14,21 @@ import { type PinnedAnnotationId, pinnedAnnotationTimeline } from "./timeline";
 const silence = { x: 412, y: 142, width: 128, height: 152 };
 
 export interface PinnedAnnotationProps extends ProductMotionProps {
+  /** Your own content in the 960 by 500 pixel area, in place of the built-in audio editor. */
   children?: ReactNode;
+  /** Box to mark: `x`, `y`, `width`, `height` in pixels of the 960 by 500 content area. */
   target?: { x: number; y: number; width: number; height: number };
+  /** Text of the note at the end of the arrow. */
   label?: string;
+  /** File name in the title bar of the built-in editor. Ignored when you pass `children`. */
   fileName?: string;
+  /** Magnification at the start, at least 1. Lowered if the marked box would not fit the picture. */
   zoom?: number;
+  /** Angle in degrees that the content has tilted to after the camera pulls back. */
   tilt?: number;
+  /** Length of the camera pull back in frames at 30 fps. */
   duration?: number;
+  /** Moves, trims or stretches single parts: "box", "label", "arrow", "camera". */
   timing?: Timing<PinnedAnnotationId>;
 }
 

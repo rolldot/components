@@ -18,16 +18,27 @@ import {
 } from "./timeline";
 
 export interface LinkedChartsProps extends ProductMotionProps {
+  /** Heading at the top of the dashboard. */
   title?: string;
+  /** Month name used in the date labels, for example next to each day number. */
   month?: string;
+  /** Name above the left chart. */
   leftLabel?: string;
+  /** Name above the right chart. */
   rightLabel?: string;
+  /** Daily numbers as a list or comma-separated text, up to 31. Under two, or any non-number, shows sample data. */
   leftValues?: number[] | string;
+  /** Like `leftValues`, for the right chart. Both charts are cut to the length of the shorter list. */
   rightValues?: number[] | string;
+  /** Color of the right chart. The left chart uses `accent`. */
   secondary?: string;
+  /** Day of the month where the two tooltips stop. Rounded and kept within the data. */
   day?: number;
+  /** Set to false to stop the camera from pushing in and tilting. */
   camera?: boolean;
+  /** Length of the whole animation in frames at 30 fps. All parts stretch to fit it. */
   duration?: number;
+  /** Moves, trims or stretches single parts: "draw", "focus", "inspect", "track". */
   timing?: Timing<LinkedChartsId>;
 }
 

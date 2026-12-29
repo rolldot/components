@@ -17,14 +17,23 @@ import {
 } from "./timeline";
 
 export interface LiveCollaborationProps extends ProductMotionProps {
+  /** Project name in the top bar of the editor. */
   project?: string;
+  /** Large title on the poster. Longer text gets a smaller font. */
   headline?: string;
+  /** Small line under the poster title. */
   caption?: string;
+  /** Name on the cursor that moves the title. Its first letter fills the first avatar. */
   editor?: string;
+  /** Name on the cursor that places the artwork. Its first letter fills the second avatar. */
   designer?: string;
+  /** Color of the second person (cursor, avatar, outline) and second color of the artwork. */
   secondary?: string;
+  /** Shows the pink alignment lines while the title and the artwork snap into place. */
   showGuides?: boolean;
+  /** Draws only the 1040 x 590 pixel editor, without the full-frame background. */
   inline?: boolean;
+  /** Moves, trims or stretches single parts: "enter", "type", "art", "snap", "release". */
   timing?: Timing<LiveCollaborationId>;
 }
 

@@ -12,12 +12,19 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type RetentionGridId, retentionGridTimeline } from "./timeline";
 
 export interface RetentionGridProps extends ProductMotionProps {
+  /** Draws only the card, without backdrop or fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Animates only the newest month of each row. The earlier months are visible from the start. */
   latestOnly?: boolean;
+  /** Heading of the card. */
   title?: string;
+  /** Row names from top to bottom, up to six. If empty, month names from Oct are used, one per row of data. */
   cohorts?: string[];
+  /** Percent per row and month, up to 6 by 6, clamped to 0 to 100. As text: commas split months, "/" splits rows. */
   data?: number[][] | string;
+  /** Length of the reveal in frames at 30 fps. The rows fill one after another within this time. */
   duration?: number;
+  /** Moves, trims or stretches single rows: "row:0", "row:1" and so on up to "row:5". */
   timing?: Timing<RetentionGridId>;
 }
 

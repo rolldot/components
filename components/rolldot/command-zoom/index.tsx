@@ -16,11 +16,17 @@ import {
 } from "./timeline";
 
 export interface CommandZoomProps extends ProductMotionProps {
+  /** Draws only the search window, without desktop art or fit to the frame, to sit inside your own layout. */
   inline?: boolean;
+  /** Text in the search field. Up to six characters are there at the start, the rest is typed. */
   query?: string;
+  /** Names of the three result rows. Missing ones use the sample text, more than three are ignored. */
   results?: string[];
+  /** Row the highlight moves to and confirms: 0, 1 or 2. Other values are rounded and clamped. */
   selected?: number;
+  /** Magnification at the start, before the camera pulls back. Clamped to 1 to 4. */
   zoom?: number;
+  /** Moves, trims or stretches single parts: "query", "camera", "results", "selection", "enter". */
   timing?: Timing<CommandZoomId>;
 }
 

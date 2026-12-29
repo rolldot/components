@@ -21,13 +21,21 @@ function numbers(input: string | number[] | undefined) {
 }
 
 export interface ChannelMixProps extends ProductMotionProps {
+  /** Draws only the card, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Three starting amounts, as an array or comma-separated text. Negative or invalid entries count as 0. */
   previous?: number[] | string;
+  /** Three end amounts, as an array or comma-separated text. Negative or invalid entries count as 0. */
   values?: number[] | string;
+  /** Names of the three rows. Missing names are filled in, and more than three are ignored. */
   labels?: string[];
+  /** Text before each amount, such as a currency sign. */
   prefix?: string;
+  /** Heading above the bar. */
   title?: string;
+  /** Time for the amounts to change from previous to values, in frames at 30 fps. */
   duration?: number;
+  /** Moves, trims or stretches single parts: "distribution". */
   timing?: Timing<ChannelMixId>;
 }
 

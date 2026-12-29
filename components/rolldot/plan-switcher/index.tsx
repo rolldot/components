@@ -14,12 +14,19 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type PlanSwitcherId, planSwitcherTimeline } from "./timeline";
 
 export interface PlanSwitcherProps extends ProductMotionProps {
+  /** Draws only the card, without backdrop or fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Plan name next to the logo mark. */
   plan?: string;
+  /** Price per month on monthly billing. Rounded and clamped to 1 to 999. */
   monthly?: number;
+  /** Price per month on yearly billing. Rounded, at least 0 and never more than `monthly`. */
   annualMonthly?: number;
+  /** Currency sign in front of the amounts. */
   currency?: "$" | "€" | "£";
+  /** Shows or hides the animated mouse pointer. */
   showPointer?: boolean;
+  /** Moves, trims or stretches single parts: "enter", "select", "price", "savings". */
   timing?: Timing<PlanSwitcherId>;
 }
 

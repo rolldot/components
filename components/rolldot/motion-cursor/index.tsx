@@ -19,17 +19,28 @@ import {
   type MotionPoint,
 } from "./timeline";
 export interface MotionCursorProps extends ProductMotionProps {
+  /** Pointer stops `{ frame, x, y, click?, bend? }`, with frame in frames at 30 fps. Without it, a built-in click path runs. */
   path?: readonly MotionPoint[];
+  /** Reads x and y of your path as percent of the parent or as pixels. "px" has no effect without a path. */
   units?: "percent" | "px";
+  /** Pointer size in pixels. The name tag and click ripple grow with it. */
   size?: number;
+  /** Fill color of the pointer arrow. */
   pointerColor?: string;
+  /** Shows a ripple in the accent color at each click. */
   ring?: boolean;
+  /** Name tag next to the pointer. Without it, no tag is shown. */
   label?: string;
+  /** Time of the click in the built-in path, in frames at 30 fps. Ignored when you pass a path. */
   clickAt?: number;
+  /** Shows a stage with an example button that reacts to the click. Turned off, only the pointer is drawn, as an overlay. */
   demo?: boolean;
+  /** Text on the example button before the click. Only used with the demo. */
   button?: string;
+  /** Text on the example button after the click, next to a green check. Only used with the demo. */
   confirmed?: string;
 
+  /** Moves single path stops: "point:0", "point:1" and so on, in time order. Only "start" has an effect. */
   timing?: Timing<MotionCursorId>;
 }
 export function MotionCursor(props: MotionCursorProps) {

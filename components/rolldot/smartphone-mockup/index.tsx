@@ -199,13 +199,21 @@ function Phone({
 }
 
 export interface SmartphoneMockupProps extends MobileProps<SmartphoneMockupId> {
+  /** Your own screen content, 450 x 920 pixels. The status bar and camera cutout stay on top. */
   children?: ReactNode;
+  /** Image that fills the phone screen and is cropped to fit. Ignored when children are given. */
   imageSrc?: string;
+  /** How the view of the phone moves. "still" shows it straight from the front without motion. */
   camera?: "orbit" | "reveal" | "push" | "still";
+  /** App name on the built-in rail screen. Not shown with children or imageSrc. */
   brand?: string;
+  /** Large city name on the built-in rail screen. Not shown with children or imageSrc. */
   destination?: string;
+  /** Clock text in the status bar of the phone. */
   time?: string;
+  /** Makes the status bar and home bar white, for dark screens. False makes them dark. */
   white?: boolean;
+  /** Moves a light glare across the phone. Has no effect with the "still" camera. */
   reflection?: boolean;
 }
 

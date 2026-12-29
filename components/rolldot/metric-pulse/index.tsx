@@ -18,17 +18,29 @@ function numbers(input: string | number[] | undefined) {
 }
 
 export interface MetricPulseProps extends ProductMotionProps {
+  /** Draws only the card, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Makes the label and the percent badge larger. */
   largeHeader?: boolean;
+  /** Number where the count starts. The percent badge compares with it and is hidden when it is 0. */
   from?: number;
+  /** Number where the count ends. */
   to?: number;
+  /** Trend line data, as an array or comma-separated text. Needs at least two numbers, else it follows from and to. */
   values?: number[] | string;
+  /** Gray comparison line with its own vertical scale that fades out, and it needs at least two values. */
   previous?: number[];
+  /** Heading above the number. */
   label?: string;
+  /** Text before the number, such as a currency sign. A minus sign stays in front of it. */
   prefix?: string;
+  /** Text after the number, such as a unit. */
   suffix?: string;
+  /** Digits after the decimal point, from 0 to 20. */
   decimals?: number;
+  /** Time for the number to count and the line to draw, in frames at 30 fps. */
   duration?: number;
+  /** Moves, trims or stretches single parts: "value", "sparkline". */
   timing?: Timing<MetricPulseId>;
 }
 

@@ -17,11 +17,17 @@ import { type ProductSpotlightId, productSpotlightTimeline } from "./timeline";
 export interface ProductSpotlightProps
   extends CommerceProps<ProductSpotlightId>,
     StoreBrand {
+  /** Your product picture in place of the drawn speaker. Used only in mode "opening". */
   imageSrc?: string;
+  /** "opening" shows the product with two lines of text, "end" shows the logo and a closing line. */
   mode?: "opening" | "end";
+  /** First line of the large text. Used only in mode "opening". */
   headline?: string;
+  /** Second line of the large text, in the accent color. Used only in mode "opening". */
   feature?: string;
+  /** Line under the logo. Used only in mode "end". */
   cta?: string;
+  /** At the end the text slides left and the product grows. Used only in mode "opening". */
   exit?: boolean;
 }
 function sceneProps(props: ProductSpotlightProps) {

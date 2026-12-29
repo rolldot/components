@@ -10,18 +10,42 @@ import {
 } from "@/lib/rolldot/timeline";
 
 export interface CommerceProps<Id extends string> {
+  /** Main color, for highlights and active parts. */
   accent?: string;
+  /** Typeface of all text. Instrument Sans loads by itself, load any other one yourself. */
   fontFamily?: string;
+  /** Background of the frame, any CSS color or gradient. Replaces the one drawn by the scene. */
   background?: string;
+  /** Size of the scene in the frame. 0.8 leaves more room around it, 1.2 comes closer. */
   scale?: number;
+  /** 2 is twice as fast. Shorten the sequence to match. */
   speed?: number;
+  /** Frames at 30 fps before the motion starts. */
   delay?: number;
+  /** Moves, trims or stretches single parts of the motion by their name. */
   timing?: Timing<Id>;
 }
-export type StoreBrand = { brand?: string; logo?: ReactNode };
-export type PriceProps = { price?: number; currency?: "USD" | "EUR" | "GBP" };
+export type StoreBrand = {
+  /** Name of the shop. */
+  brand?: string;
+  /** Your logo as a React element. Replaces the sample mark next to the name. */
+  logo?: ReactNode;
+};
+export type PriceProps = {
+  /** Price as a number. The currency sign is added. */
+  price?: number;
+  /** Currency sign and format of every amount in the scene. */
+  currency?: "USD" | "EUR" | "GBP";
+};
 export type ListingProps = StoreBrand &
-  PriceProps & { product?: string; variant?: string; imageSrc?: string };
+  PriceProps & {
+    /** Name of the product. */
+    product?: string;
+    /** Color, size or version, shown with the product name. */
+    variant?: string;
+    /** Address of the product picture. Without it, the sample product is drawn. */
+    imageSrc?: string;
+  };
 
 export function useCommerceFrame<Id extends string>(
   props: CommerceProps<Id>,

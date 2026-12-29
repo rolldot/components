@@ -12,12 +12,19 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type ActionFocusId, actionFocusTimeline } from "./timeline";
 
 export interface ActionFocusProps extends ProductMotionProps {
+  /** Title of the pull request in the review window. */
   title?: string;
+  /** File name above the code changes. */
   file?: string;
+  /** Label of the button before it is pressed. Long labels get smaller. */
   action?: string;
+  /** Label on the button and in the status after the press. */
   result?: string;
+  /** How far the camera moves in on the button, as a scale factor. Clamped to 1 to 3.8. */
   zoom?: number;
+  /** Length of the whole move in frames at 30 fps: zoom in, press and zoom back out. */
   duration?: number;
+  /** Moves, trims or stretches single parts: "focus", "cursor", "press", "confirm", "return". */
   timing?: Timing<ActionFocusId>;
 }
 

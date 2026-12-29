@@ -12,14 +12,23 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type WindowTimelineId, windowTimelineTimeline } from "./timeline";
 
 export interface WindowTimelineProps extends ProductMotionProps {
+  /** Draws only the windows and day view, without backdrop, so they sit inside your own layout. */
   inline?: boolean;
+  /** Heading of the day view that opens at the end. */
   date?: string;
+  /** Hour when the first activity starts, on a 24 hour clock. Rounded down, clamped to 0 through 22. */
   startHour?: number;
+  /** Title of the first window, the mail activity. */
   inbox?: string;
+  /** Title of the second window, the call. */
   audio?: string;
+  /** Title of the third window, the design work. */
   canvas?: string;
+  /** Color of the mail window and its block in the day view. */
   inboxColor?: string;
+  /** Color of the call window and its block in the day view. */
   audioColor?: string;
+  /** Moves, trims or stretches single parts: "fold", "expand". */
   timing?: Timing<WindowTimelineId>;
 }
 

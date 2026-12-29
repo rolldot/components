@@ -14,17 +14,29 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type AppIntegrationId, appIntegrationTimeline } from "./timeline";
 
 export interface AppIntegrationProps extends ProductMotionProps {
+  /** Name under the left app tile. */
   source?: string;
+  /** Name under the right app tile. */
   target?: string;
+  /** Shown only in the final green label, in front of the result text. */
   project?: string;
+  /** Label of the button before the apps connect. */
   action?: string;
+  /** Label while data moves. A rising percent number is added after it. */
   pending?: string;
+  /** Words after the project name in the final green label. */
   result?: string;
+  /** Your own icon in place of the drawing in the left tile, in a 128 x 128 pixel area. */
   sourceIcon?: ReactNode;
+  /** Your own icon in place of the drawing in the right tile, in a 128 x 128 pixel area. */
   targetIcon?: ReactNode;
+  /** Color of the right tile and of its side of the cable. */
   secondary?: string;
+  /** Shows the mouse pointer that clicks to connect the apps. */
   showPointer?: boolean;
+  /** Draws only the 1000 x 520 pixel panel, without the full-frame background. */
   inline?: boolean;
+  /** Moves, trims or stretches single parts: "enter", "connect", "transfer", "confirm", "hold". */
   timing?: Timing<AppIntegrationId>;
 }
 

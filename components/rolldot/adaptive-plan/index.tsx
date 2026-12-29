@@ -16,15 +16,25 @@ import {
 } from "./timeline";
 
 export interface AdaptivePlanProps extends ProductMotionProps {
+  /** Four task names. The first three show at once, the fourth is added later. Empty ones use the sample text. */
   steps?: string[];
+  /** Follow-up message that gets sent in the input field. */
   prompt?: string;
+  /** Heading of the project window. */
   title?: string;
+  /** Heading of the report that opens at the end. */
   report?: string;
+  /** Time label in the folder path and at the top of the report. */
   period?: string;
+  /** Name of the first bar in the report chart. */
   firstLabel?: string;
+  /** Value of the first bar in percent. Rounded and clamped to 0 to 100. */
   firstRate?: number;
+  /** Name of the second bar in the report chart. */
   secondLabel?: string;
+  /** Value of the second bar in percent. Rounded and clamped to 0 to 100. */
   secondRate?: number;
+  /** Moves, trims or stretches single parts: "send", "insert", "measure", "draft", "compare", "open", "bars". */
   timing?: Timing<AdaptivePlanId>;
 }
 

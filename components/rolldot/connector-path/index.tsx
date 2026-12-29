@@ -14,13 +14,21 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type ConnectorPathId, connectorPathTimeline } from "./timeline";
 
 export interface ConnectorPathProps extends ProductMotionProps {
+  /** Draws only the panels, without the audio deck, backdrop or fit to the frame, for your own layout. */
   inline?: boolean;
+  /** Name at the top of the first panel. */
   workspace?: string;
+  /** Name of the app that gets connected, in the list and on the permission screen. */
   connector?: string;
+  /** Line under the app name that says what access is asked for. */
   permission?: string;
+  /** Label of the allow button. After the click it changes to Connecting and Connected. */
   action?: string;
+  /** Shows or hides the animated mouse pointer. */
   pointer?: boolean;
+  /** Extra frames at 30 fps the permission screen waits before the allow click. Negative counts as 0. */
   reviewFrames?: number;
+  /** Moves, trims or stretches single parts: "browse", "select", "approve", "connected", "fade". */
   timing?: Timing<ConnectorPathId>;
 }
 

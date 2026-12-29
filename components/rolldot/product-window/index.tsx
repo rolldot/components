@@ -12,18 +12,30 @@ import {
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type ProductWindowId, productWindowTimeline } from "./timeline";
 export interface ProductWindowProps extends ProductMotionProps {
+  /** Your interface, placed in the clipped area below the top bar. It replaces the example chart. */
   children?: ReactNode;
+  /** Top bar of the window: "app" shows the title, "browser" shows the address, "none" removes the bar. */
   chrome?: "app" | "browser" | "none";
+  /** Text in the middle of the top bar. Only shown when chrome is "app". */
   title?: string;
+  /** Text in the address field of the top bar. Only shown when chrome is "browser". */
   address?: string;
+  /** Draws only the window, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Window width in pixels, before the stage scales it to fit. */
   width?: number;
+  /** Height in pixels of the area below the top bar. */
   contentHeight?: number;
+  /** Starting angle of the window in degrees. It turns flat during the zoom move. */
   tilt?: number;
+  /** Size factor the window reaches at the end of the zoom move. 1 means no zoom. */
   zoom?: number;
+  /** Length of the entrance, in frames at 30 fps, while the window rises and fades in. */
   enterFrames?: number;
+  /** Length of the move after the entrance, in frames at 30 fps, while the window turns flat and zooms. */
   pushFrames?: number;
 
+  /** Moves, trims or stretches single parts: "enter", "push". */
   timing?: Timing<ProductWindowId>;
 }
 export function ProductWindow(props: ProductWindowProps) {

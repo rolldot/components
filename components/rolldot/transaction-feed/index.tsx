@@ -21,18 +21,31 @@ import { ProductPointer, samplePointer } from "@/lib/rolldot/product-motion";
 import { useTimeline } from "@/lib/rolldot/timeline";
 import { type TransactionFeedId, transactionFeedTimeline } from "./timeline";
 export interface TransactionFeedProps extends FinanceProps<TransactionFeedId> {
+  /** Name at the top left of the card, next to the logo. */
   brand?: string;
+  /** Account name at the top right of the card. */
   account?: string;
+  /** Large balance with cents. Clamped to 0 through 99999999.99. */
   balance?: number;
+  /** Name in the first row. Ignored when `transactions` has entries. */
   vendor?: string;
+  /** Small text under the vendor in the first row. Ignored when `transactions` has entries. */
   invoice?: string;
+  /** Amount of the first row, shown as money going out. Ignored when `transactions` has entries. */
   bill?: number;
+  /** Name in the second row. Ignored when `transactions` has entries. */
   payer?: string;
+  /** Amount of the second row, shown as money coming in. Ignored when `transactions` has entries. */
   income?: number;
+  /** Button text in the first row, which the pointer clicks. Ignored when `transactions` has entries. */
   action?: string;
+  /** Set to false to hide the mouse pointer that clicks the first row. */
   showCursor?: boolean;
+  /** Zooms further into the card at the end. */
   exit?: boolean;
+  /** SVG shapes for the mark next to the brand, drawn in a 64 by 64 box. */
   logo?: ReactNode;
+  /** Your own rows: `name`, `detail`, button text `status`, `amount` (negative is money out). Up to three are shown. */
   transactions?: readonly {
     name: string;
     detail: string;

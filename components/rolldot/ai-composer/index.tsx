@@ -13,14 +13,23 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type AIComposerId, aiComposerTimeline } from "./timeline";
 
 export interface AIComposerProps extends ProductMotionProps {
+  /** Draws only the input panel, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Panel width in pixels, before scaling. */
   width?: number;
+  /** Content of the text area above the toolbar. It replaces the typed prompt and its caret. */
   children?: ReactNode;
+  /** Question typed into the panel, with two lines visible. Ignored when you pass children. */
   prompt?: string;
+  /** Name on the file chip next to the paperclip. An empty string hides the chip. */
   attachment?: string;
+  /** Model name the picker changes to from "Auto". An empty string hides the picker. */
   model?: string;
+  /** Time of sending, in frames at 30 fps. Below 75, the earlier steps run faster to fit. */
   submitAt?: number;
+  /** Sets data-shot on the send button, so Camera Move can aim at it. */
   sendTarget?: string;
+  /** Moves, trims or stretches single parts: "prompt", "attachment", "model", "submit". */
   timing?: Timing<AIComposerId>;
 }
 

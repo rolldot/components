@@ -7,13 +7,21 @@ import type { ResolvedTimeline, Timing } from "@/lib/rolldot/timeline";
 
 export type Currency = "USD" | "EUR" | "GBP";
 export interface FinanceProps<Id extends string> {
+  /** Currency sign and format of every amount in the scene. */
   currency?: Currency;
+  /** Main color, for highlights and active parts. */
   accent?: string;
+  /** Typeface of all text. Instrument Sans loads by itself, load any other one yourself. */
   fontFamily?: string;
+  /** Background of the frame, any CSS color or gradient. Replaces the one drawn by the scene. */
   background?: string;
+  /** Size of the scene in the frame. 0.8 leaves more room around it, 1.2 comes closer. */
   scale?: number;
+  /** Frames at 30 fps before the motion starts. */
   delay?: number;
+  /** 2 is twice as fast. Shorten the sequence to match. */
   speed?: number;
+  /** Moves, trims or stretches single parts of the motion by their name. */
   timing?: Timing<Id>;
 }
 export const ink = "#0a100f";

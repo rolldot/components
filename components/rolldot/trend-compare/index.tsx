@@ -17,15 +17,25 @@ function numbers(input: string | number[] | undefined) {
 }
 
 export interface TrendCompareProps extends ProductMotionProps {
+  /** Draws only the card, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Numbers of the accent line that draws itself, as an array or comma-separated text. Empty shows example data. */
   current?: number[] | string;
+  /** Numbers of the gray line shown from the start, as an array or comma-separated text. Empty shows example data. */
   previous?: number[] | string;
+  /** Texts along the horizontal axis, spread evenly. They are not tied to the data points. */
   labels?: string[];
+  /** Heading in the top left of the card. */
   title?: string;
+  /** Text before the axis values and the value at the dot, such as a currency sign. */
   prefix?: string;
+  /** Legend name of the accent line. */
   currentLabel?: string;
+  /** Legend name of the gray line. */
   previousLabel?: string;
+  /** Time to draw the accent line, in frames at 30 fps. */
   duration?: number;
+  /** Moves, trims or stretches single parts: "trace". */
   timing?: Timing<"trace">;
 }
 

@@ -31,12 +31,19 @@ export interface SwipeCarouselCard {
   imageSrc?: string;
 }
 export interface SwipeCarouselProps extends MobileProps<SwipeCarouselId> {
+  /** App name at the top of the phone screen. */
   brand?: string;
+  /** Your own logo next to the app name. Pass null to show the name alone. */
   brandMark?: ReactNode;
+  /** Large line above the cards on the phone screen. */
   heading?: string;
+  /** Title of the card shown first. Ignored when cards is set. */
   firstTitle?: string;
+  /** Small line on the card shown first. Ignored when cards is set. */
   firstDetail?: string;
+  /** Title of the card that is swiped into view. Ignored when cards is set. */
   nextTitle?: string;
+  /** Small line on the card that is swiped into view. Ignored when cards is set. */
   nextDetail?: string;
   /** Initial card, destination card, then optional left and right backdrop cards. */
   cards?: readonly [
@@ -45,9 +52,13 @@ export interface SwipeCarouselProps extends MobileProps<SwipeCarouselId> {
     SwipeCarouselCard?,
     SwipeCarouselCard?,
   ];
+  /** Four labels of the bottom tab bar, from left to right. The icons stay the same. */
   tabs?: readonly [string, string, string, string];
+  /** Shows the finger marks for the swipe and the tap. */
   showTouch?: boolean;
+  /** Shows the tilted cards left and right of the phone. */
   showSides?: boolean;
+  /** Ends the shot by zooming into the phone while the side cards leave. */
   exit?: boolean;
 }
 type CarouselOptions = SwipeCarouselProps & { brand: string; accent: string };

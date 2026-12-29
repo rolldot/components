@@ -14,16 +14,27 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type OnboardingFlowId, onboardingFlowTimeline } from "./timeline";
 
 export interface OnboardingFlowProps extends ProductMotionProps {
+  /** Draws only the card, without backdrop or fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Shows or hides the animated mouse pointer. */
   showPointer?: boolean;
+  /** Product name next to the logo mark. */
   brand?: string;
+  /** Question above the two options. */
   heading?: string;
+  /** Label of the first option. */
   personal?: string;
+  /** Label of the second option. */
   team?: string;
+  /** Option that gets picked. */
   choice?: "personal" | "team";
+  /** Label of the button that creates the workspace. */
   action?: string;
+  /** Workspace name on the final screen. */
   workspace?: string;
+  /** Line under the workspace name on the final screen. */
   result?: string;
+  /** Moves, trims or stretches single parts: "enter", "select", "submit", "build", "ready". */
   timing?: Timing<OnboardingFlowId>;
 }
 

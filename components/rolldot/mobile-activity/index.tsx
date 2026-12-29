@@ -25,19 +25,33 @@ import {
 import { type MobileActivityId, mobileActivityTimeline } from "./timeline";
 
 export interface MobileActivityProps extends MobileProps<MobileActivityId> {
+  /** App name in the top left of the activity card. */
   brand?: string;
+  /** Status text in the top right, next to a pulsing green dot. */
   status?: string;
+  /** Place name at the left end of the route line. */
   startLabel?: string;
+  /** Place name at the right end of the route line. */
   endLabel?: string;
+  /** Small text under the left place name, such as the departure time. */
   startDetail?: string;
+  /** Small text under the right place name, such as the arrival time. */
   endDetail?: string;
+  /** Small text in the middle, under the route line. */
   detail?: string;
+  /** Where the marker starts on the route, in percent. Limited to 0 to 100. */
   fromProgress?: number;
+  /** Where the marker ends on the route, in percent. Limited to 0 to 100. */
   toProgress?: number;
+  /** Symbol inside the moving marker. Ignored when icon is given. */
   glyph?: "rail" | "arrow" | "ticket" | "clock" | "check";
+  /** Your own element inside the moving marker. */
   icon?: ReactNode;
+  /** Your own logo in place of the mark next to the app name. */
   logo?: ReactNode;
+  /** Draws only the 960 x 271 pixel card, without the full-frame background. */
   inline?: boolean;
+  /** Slides the card up and fades it out at the end. */
   exit?: boolean;
 }
 

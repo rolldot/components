@@ -15,16 +15,27 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type TeamInviteId, teamInviteTimeline } from "./timeline";
 
 export interface TeamInviteProps extends ProductMotionProps {
+  /** Project name above the form. */
   project?: string;
+  /** Heading of the invite form. */
   heading?: string;
+  /** Address that is typed in and shown again after sending. If empty, the send button stays faded. */
   email?: string;
+  /** Label of the editor role. */
   editor?: string;
+  /** Label of the viewer role. */
   viewer?: string;
+  /** Role that gets picked from the menu. */
   role?: "viewer" | "editor";
+  /** Label of the send button. */
   action?: string;
+  /** Heading of the confirmation after sending. */
   result?: string;
+  /** Draws only the card, without backdrop or fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Shows or hides the animated mouse pointer. */
   showPointer?: boolean;
+  /** Moves, trims or stretches single parts: "enter", "type", "menu", "select", "send", "sent". */
   timing?: Timing<TeamInviteId>;
 }
 

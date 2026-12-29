@@ -23,15 +23,25 @@ export interface SharedElementBounds {
 }
 
 export interface SharedElementTransitionProps extends ProductMotionProps {
+  /** Drops the wallpaper and camera move, so the scene sits inside your own layout. */
   inline?: boolean;
+  /** Title on the moving card. Not shown when you pass `children`. */
   task?: string;
+  /** Calendar heading, whose day number also shows in its icon. Not used when you pass `children`. */
   date?: string;
+  /** Event start on a 24 hour clock, rounded and clamped to 3 through 22. Not used with `children`. */
   hour?: number;
+  /** Pixels the card rises above a straight path halfway through the move. Negative values bend it down. */
   arc?: number;
+  /** Length of the move in frames at 30 fps. */
   duration?: number;
+  /** Your own content inside the moving box. It replaces the built-in card, inbox and calendar. */
   children?: ReactNode;
+  /** Start box: `x`, `y`, `width`, `height`, `radius` in pixels of a 900 by 390 area. */
   source?: SharedElementBounds;
+  /** End box: `x`, `y`, `width`, `height`, `radius` in pixels of a 900 by 390 area. */
   target?: SharedElementBounds;
+  /** Moves, trims or stretches single parts: "move", "details". */
   timing?: Timing<SharedElementTransitionId>;
 }
 

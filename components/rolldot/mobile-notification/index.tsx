@@ -30,20 +30,35 @@ import {
 
 export interface MobileNotificationProps
   extends MobileProps<MobileNotificationId> {
+  /** First line of the large text beside the phone. Not shown when inline. */
   headline?: string;
+  /** Second, colored line of the large text beside the phone. Not shown when inline. */
   feature?: string;
+  /** Date on the lock screen. Not shown when inline. */
   date?: string;
+  /** Time in the large lock screen clock and the status bar. Not shown when inline. */
   time?: string;
+  /** Title of the notification. */
   heading?: string;
+  /** Text line under the notification title. */
   message?: string;
+  /** Small gray age label next to the notification title. */
   timestamp?: string;
+  /** Word in front of the old and new value in the opened notification. */
   label?: string;
+  /** Old value, shown gray and struck through. */
   before?: string;
+  /** New value, shown in a box in the accent color. */
   after?: string;
+  /** Symbol in the colored square of the notification. Ignored when icon is given. */
   glyph?: "mark" | "bell" | "clock" | "ticket" | "check";
+  /** Your own element in place of the symbol in the colored square. */
   icon?: ReactNode;
+  /** Your own element in place of the lock screen picture. Not shown when inline. */
   wallpaper?: ReactNode;
+  /** Draws only the 422 x 236 pixel notification card, without phone, text or background. */
   inline?: boolean;
+  /** At the end the phone flies up toward the camera. When inline, the card slides up and fades. */
   exit?: boolean;
 }
 

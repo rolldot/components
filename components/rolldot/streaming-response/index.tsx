@@ -16,11 +16,17 @@ import {
 } from "./timeline";
 
 export interface StreamingResponseProps extends ProductMotionProps {
+  /** Draws only the panel with smaller text, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Text written word by word, one numbered row per line. Words inside `**` pairs are bold. */
   text?: string;
+  /** Heading at the top of the panel. */
   title?: string;
+  /** Time to write all words, in frames at 30 fps. */
   duration?: number;
+  /** Panel width in pixels, before scaling. Below 540, the text gets smaller. */
   width?: number;
+  /** Moves, trims or stretches single parts: "word:0", "word:1" and so on, counted across all lines. */
   timing?: Timing<StreamingResponseId>;
 }
 

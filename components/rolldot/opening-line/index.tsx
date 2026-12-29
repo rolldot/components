@@ -41,6 +41,7 @@ export interface OpeningLineProps {
   kicker?: string;
   /** The word or words that take the accent colour. */
   highlight?: string;
+  /** Color of the words named in `highlight`. */
   accent?: string;
   /** Dark: the wall comes out of the dark. Light: a grey wall turns paper white under the lamp. */
   theme?: SceneTheme;

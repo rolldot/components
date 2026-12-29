@@ -12,11 +12,17 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type CodeMirrorCardId, codeMirrorCardTimeline } from "./timeline";
 
 export interface CodeMirrorCardProps extends ProductMotionProps {
+  /** Draws only the cards, without backdrop, tilt or fit to the frame, so they can sit inside your own layout. */
   inline?: boolean;
+  /** Song title on the player and in the code. The cover art shows its first 18 characters. */
   track?: string;
+  /** Artist name on the player and in the code. */
   artist?: string;
+  /** Color before the change to `accent`. Only #rgb or #rrggbb, anything else falls back to the sample color. */
   fromAccent?: string;
+  /** Length of the color change in frames at 30 fps, at least 1. */
   duration?: number;
+  /** Moves, trims or stretches single parts: "select", "color", "release". */
   timing?: Timing<CodeMirrorCardId>;
 }
 

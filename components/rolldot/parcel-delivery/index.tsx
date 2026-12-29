@@ -24,13 +24,21 @@ import { type ParcelDeliveryId, parcelDeliveryTimeline } from "./timeline";
 export interface ParcelDeliveryProps
   extends CommerceProps<ParcelDeliveryId>,
     StoreBrand {
+  /** Product picture that drops into the box, in place of the speaker. Used only in mode "packing". */
   imageSrc?: string;
+  /** "packing" closes and labels the box, "delivered" shows the closed box with a check mark. */
   mode?: "packing" | "delivered";
+  /** Order number on the side of the box and on the shipping label. */
   orderId?: string;
+  /** Place on the shipping label. In mode "delivered" also next to the time. */
   destination?: string;
+  /** Shipping method on the shipping label. */
   service?: string;
+  /** Large headline next to the box. Used only in mode "delivered". */
   delivered?: string;
+  /** Time text after the destination. Used only in mode "delivered". */
   time?: string;
+  /** Slides the box out to the right at the end. Used only in mode "packing". */
   exit?: boolean;
 }
 function sceneProps(props: ParcelDeliveryProps) {

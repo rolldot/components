@@ -18,12 +18,19 @@ import {
 } from "./timeline";
 
 export interface MergeActionProps extends FoldSceneProps {
+  /** Heading above the list of reports. It fades out during the merge. */
   title?: string;
+  /** Report texts, one row each, checked and merged into one issue. Up to five, and an empty list shows one. */
   reports?: string[];
+  /** Names in the rows and avatar initials, matched to reports by position. Missing names are filled in. */
   people?: string[];
+  /** Button text, where `{count}` is the number of reports. With one report, "Merge `{count}` reports" reads "Merge report". */
   action?: string;
+  /** Title of the new issue that replaces the list after the click. Long titles get smaller. */
   result?: string;
+  /** Issue ID shown above the new issue title. */
   issue?: string;
+  /** Moves, trims or stretches single parts: "inbox", "row:0", "row:1" and so on, "pointer", "merge". */
   timing?: Timing<MergeActionId>;
 }
 

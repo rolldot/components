@@ -17,13 +17,21 @@ import {
 } from "./timeline";
 
 export interface ResultRevealProps extends ProductMotionProps {
+  /** Draws only the panel, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Account names, one row each, up to three, and an empty list shows examples. Ignored with children. */
   names?: string[];
+  /** Risk signal text per row, matched by position, with a dash for a missing one. Ignored with children. */
   reasons?: string[];
+  /** Risk score per row, 0 to 100, counted up with its bar, and missing ones are filled in. Ignored with children. */
   scores?: number[];
+  /** Time when the first row or your children start to appear, in frames at 30 fps. */
   revealAt?: number;
+  /** Panel width in pixels. Below 720 the reason moves under the name, and below 500 the letter tiles are hidden. */
   width?: number;
+  /** Your content in place of the whole table. It fades in over placeholder lines. */
   children?: ReactNode;
+  /** Moves, trims or stretches single parts: "row:0", "row:1", "row:2", or "content" with children. */
   timing?: Timing<ResultRevealId>;
 }
 

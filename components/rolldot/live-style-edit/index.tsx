@@ -13,11 +13,17 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type LiveStyleEditId, liveStyleEditTimeline } from "./timeline";
 
 export interface LiveStyleEditProps extends ProductMotionProps {
+  /** Draws only the editor window, without backdrop, shadow or zoom, so it sits inside your own layout. */
   inline?: boolean;
+  /** Brand name at the top left of the page in the window. */
   studio?: string;
+  /** First line of the large headline. Long text gets smaller. */
   headline?: string;
+  /** Second headline line, which is selected and then colored with `accent`. */
   selection?: string;
+  /** Extra time in frames at 30 fps after the color is applied, before the editing tools hide. */
   hold?: number;
+  /** Moves, trims or stretches single parts: "approach", "select", "palette", "choose", "preview". */
   timing?: Timing<LiveStyleEditId>;
 }
 

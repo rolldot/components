@@ -11,13 +11,21 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type SignInId, signInTimeline } from "./timeline";
 
 export interface SignInProps extends ProductMotionProps {
+  /** Product name at the top left of the card. */
   brand?: string;
+  /** Account shown in the pill at the bottom. */
   account?: string;
+  /** Caption before the fingerprint scan. */
   prompt?: string;
+  /** Caption while the fingerprint is scanned. */
   scanning?: string;
+  /** Caption after the sign-in succeeded. */
   result?: string;
+  /** Color of the success state: the check circle, rings and glow. It is not a text. */
   verified?: string;
+  /** Draws only the card, without backdrop or fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Moves, trims or stretches single parts: "prompt", "scan", "verify". */
   timing?: Timing<SignInId>;
 }
 

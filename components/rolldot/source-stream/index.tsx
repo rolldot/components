@@ -18,13 +18,21 @@ import {
 } from "./timeline";
 
 export interface SourceStreamProps extends ProductMotionProps {
+  /** Question in the input window before it is sent. */
   prompt?: string;
+  /** Heading of the summary that opens at the end. */
   title?: string;
+  /** Date above the question and at the top of the summary. */
   date?: string;
+  /** Names of the four apps: mail, docs, chat, code. A missing entry keeps the sample name. */
   sources?: string[];
+  /** One line of activity per app, in the same order as `sources`. Four are shown. */
   events?: string[];
+  /** Time of each activity, in the same order as `sources`. Four are shown. */
   times?: string[];
+  /** Time in frames at 30 fps when the question is sent. */
   sendAt?: number;
+  /** Moves, trims or stretches single parts: "send", "gather", "recap", "events". */
   timing?: Timing<SourceStreamId>;
 }
 

@@ -12,12 +12,19 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { phrasesOf, type VerbLoopId, verbLoopTimeline } from "./timeline";
 
 export interface VerbLoopProps extends ProductMotionProps {
+  /** Puts the mark and words in one row without backdrop, so they sit inside your own layout. */
   inline?: boolean;
+  /** Words that stay in place before the changing phrase. An empty string leaves them out. */
   prefix?: string;
+  /** Endings that roll by one after another and loop to the first. If all are empty, samples are used. */
   phrases?: string[];
+  /** Set to false to hide the 3D ribbon knot. */
   mark?: boolean;
+  /** Reading pause between two rolls, in frames at 30 fps. */
   hold?: number;
+  /** Time one phrase takes to roll into the next, in frames at 30 fps. */
   roll?: number;
+  /** Moves, trims or stretches single parts: "swap:0", "swap:1" and so on, one per phrase. */
   timing?: Timing<VerbLoopId>;
 }
 

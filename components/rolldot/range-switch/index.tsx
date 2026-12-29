@@ -17,12 +17,19 @@ import {
 } from "./timeline";
 
 export interface RangeSwitchProps extends ProductMotionProps {
+  /** Draws only the switch and pointer, without the stage background, to place it in your own layout. */
   inline?: boolean;
+  /** Texts of the segments, in equal widths. An empty list shows the example months. */
   labels?: string[];
+  /** Segment highlighted before the click, counted from 0. Kept within the list. */
   initial?: number;
+  /** Segment the highlight slides to, counted from 0. Kept within the list. */
   selected?: number;
+  /** Time of the click, in frames at 30 fps, when the highlight starts to slide. */
   clickAt?: number;
+  /** Shows the mouse pointer that clicks the new segment. */
   pointer?: boolean;
+  /** Moves, trims or stretches single parts: "slide", "fade" (the pointer fading out). */
   timing?: Timing<RangeSwitchId>;
 }
 

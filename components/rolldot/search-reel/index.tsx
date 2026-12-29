@@ -27,11 +27,17 @@ export interface SearchReelCard {
 }
 
 export interface SearchReelProps extends ProductMotionProps {
+  /** Draws only the search pill and screens, without backdrop, so they sit inside your own layout. */
   inline?: boolean;
+  /** Search text in the pill. */
   query?: string;
+  /** Phone screens: `title`, `value`, `detail`, `color`, `chart`, `samples`, `progress`, or "title | value | detail". */
   cards?: readonly (SearchReelCard | string)[];
+  /** Which card grows in the middle, counted from 0. Rounded and kept within the list. */
   selected?: number;
+  /** Search time in frames at 30 fps before the screens start to appear. */
   searchFrames?: number;
+  /** Moves, trims or stretches single parts: "search", "reel", "focus", "chart". */
   timing?: Timing<SearchReelId>;
 }
 

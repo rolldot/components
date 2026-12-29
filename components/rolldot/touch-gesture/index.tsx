@@ -74,16 +74,27 @@ function SwipeTouch({
 }
 
 export interface TouchGestureProps extends MobileProps<TouchGestureId> {
+  /** "tap" presses and lifts, "swipe" drags to the end point, "hold" presses while a ring fills. */
   gesture?: "tap" | "swipe" | "hold";
+  /** Horizontal center of the touch dot in pixels of a 1920 x 1080 scene, or of the parent when inline. */
   x?: number;
+  /** Vertical center of the touch dot in pixels of a 1920 x 1080 scene, or of the parent when inline. */
   y?: number;
+  /** Horizontal end point of the drag in pixels. Used only when the gesture is "swipe". */
   toX?: number;
+  /** Vertical end point of the drag in pixels. Used only when the gesture is "swipe". */
   toY?: number;
+  /** Diameter of the touch dot in pixels, at least 2. */
   size?: number;
+  /** Adds a ring around the touch dot that spreads out when the finger lifts. */
   ring?: boolean;
+  /** Draws only your children and the touch dot, without stage, background or trip card. */
   inline?: boolean;
+  /** City on the built-in trip card. Not shown with children or inline. */
   destination?: string;
+  /** Confirmation on the built-in trip card after the gesture. Not shown with children or inline. */
   result?: string;
+  /** Your own content under the touch dot. It replaces the built-in trip card. */
   children?: ReactNode;
 }
 

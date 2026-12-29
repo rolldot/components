@@ -16,12 +16,19 @@ import { TrendCompare } from "../trend-compare";
 import { type RevenueDashboardId, revenueDashboardTimeline } from "./timeline";
 
 export interface RevenueDashboardProps extends ProductMotionProps {
+  /** Draws only the card, without backdrop or fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Company name next to the logo mark at the top. An empty string hides both. */
   brand?: string;
+  /** February revenue, the value the numbers start from. Rounded, and negative values count as 0. */
   from?: number;
+  /** March revenue, the value the numbers change to. Rounded, and negative values count as 0. */
   to?: number;
+  /** Monthly revenue goal of the target tile. Rounded and at least 1. */
   target?: number;
+  /** Currency sign in front of the money amounts. */
   prefix?: string;
+  /** Moves, trims or stretches single parts: "update", "trend", "retention". */
   timing?: Timing<RevenueDashboardId>;
 }
 

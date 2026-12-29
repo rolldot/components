@@ -21,10 +21,15 @@ import { useTimeline } from "@/lib/rolldot/timeline";
 import { type PaymentReceivedId, paymentReceivedTimeline } from "./timeline";
 
 export interface PaymentReceivedProps extends FinanceProps<PaymentReceivedId> {
+  /** Name of who paid, shown below the amount after the prefix. */
   payer?: string;
+  /** Money received, counted up in the center. Clamped to 0 through 99999999.99. */
   amount?: number;
+  /** Heading above the amount, next to the round arrow icon. */
   label?: string;
+  /** Words in front of the payer name, on the same line. */
   prefix?: string;
+  /** Moves everything up and out at the end instead of turning the arrow into a check mark. */
   exit?: boolean;
 }
 export function PaymentReceived(props: PaymentReceivedProps) {

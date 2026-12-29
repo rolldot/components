@@ -13,14 +13,23 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type MeetingSchedulerId, meetingSchedulerTimeline } from "./timeline";
 
 export interface MeetingSchedulerProps extends ProductMotionProps {
+  /** Name of the meeting. */
   meeting?: string;
+  /** Day that gets picked, as YYYY-MM-DD. An invalid date falls back to 2027-06-17. */
   date?: string;
+  /** Time that gets picked, as 24-hour HH:MM, one of three slots 30 minutes apart. Invalid gives 10:30. */
   time?: string;
+  /** Time zone text next to the length and in the confirmation. Times are not converted. */
   zone?: string;
+  /** Label of the booking button. */
   action?: string;
+  /** Heading of the confirmation. */
   result?: string;
+  /** Draws only the card, without backdrop or fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Shows or hides the animated mouse pointer. */
   showPointer?: boolean;
+  /** Moves, trims or stretches single parts: "enter", "day", "slot", "book". */
   timing?: Timing<MeetingSchedulerId>;
 }
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

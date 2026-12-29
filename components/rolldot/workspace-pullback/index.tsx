@@ -16,13 +16,21 @@ import {
 type Slot = "canvas" | "palette" | "typeface" | "audio" | "shapes";
 
 export interface WorkspacePullbackProps extends ProductMotionProps {
+  /** Title of the large canvas window in the middle. */
   project?: string;
+  /** Title of the top left window with color swatches. */
   palette?: string;
+  /** Title of the bottom left window with the type sample. */
   typeface?: string;
+  /** Title of the top right window with the waveform. */
   audio?: string;
+  /** Title of the bottom right window with the line drawing. */
   shapes?: string;
+  /** Set to false to hide the dock of five icons. The canvas window then sits lower. */
   showDock?: boolean;
+  /** Your own content for window bodies: `canvas`, `palette`, `typeface`, `audio`, `shapes`. */
   slots?: Partial<Record<Slot, ReactNode>>;
+  /** Moves, trims or stretches single parts: "art", "camera", "windows", "dock". */
   timing?: Timing<WorkspacePullbackId>;
 }
 

@@ -21,7 +21,9 @@
   <a href="https://rolldot.dev/templates"><b>Templates</b></a>
 </p>
 
-Rolldot is a library of 83 React components for launch films, product demos and release videos in [Remotion](https://www.remotion.dev): camera moves over your own interface, terminal runs, dashboards, phone mockups, transitions and closing logos. You add the source to your project with the shadcn CLI and change it there. Everything here is free and MIT licensed.
+Rolldot is a free library of 83 [Remotion](https://www.remotion.dev) components for launch films, product demos and release videos in React: camera moves over your own interface, terminal runs, dashboards, phone mockups, transitions and closing logos. You add the source to your project with the shadcn CLI and change it there. Everything here is MIT licensed.
+
+Rather start from a finished film? The website has 9 [Remotion video templates](https://rolldot.dev/templates) you can edit in the browser and export as MP4 or as a React project.
 
 ## Showcase
 
@@ -99,6 +101,19 @@ npx shadcn@latest add @rolldot/camera-move
 The [installation guide](https://rolldot.dev/docs/getting-started/installation) covers a new project from start to first render. You can also copy a folder from `components/rolldot` by hand, together with every file it imports from `components/rolldot` and `lib/rolldot`. The imports expect `@/` to point at your source folder.
 
 ## Use it with AI tools
+
+The `remotion-product-video` skill shows Claude Code, Codex, Cursor and other agents how to pick components, time the scenes and check the render.
+
+```bash
+npx skills add rolldot/rolldot
+```
+
+In Claude Code you can install the skill and the MCP server together as a plugin:
+
+```bash
+claude plugin marketplace add rolldot/rolldot
+claude plugin install rolldot@rolldot
+```
 
 The Rolldot MCP server lets your agent search the components, read their props and turn a brief into an editable film project. It needs no account.
 

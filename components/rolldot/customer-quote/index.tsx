@@ -58,7 +58,9 @@ export interface CustomerQuoteProps {
   highlight?: string;
   /** Who said it. Leave it empty and the role leads the plate. */
   name?: string;
+  /** Job title on the name plate. Without a name it leads the plate. An empty string leaves it out. */
   role?: string;
+  /** Company on the name plate. It leads the plate if name and role are empty. */
   company?: string;
   /** Where the sentence comes from, as the smallest line of the plate: "Customer story, 2026". */
   source?: string;
@@ -66,6 +68,7 @@ export interface CustomerQuoteProps {
   avatar?: string;
   /** The one colour of the plate. The text on it turns dark or light by itself. */
   accent?: string;
+  /** A dark or a light wall and plate behind the quote. */
   theme?: SceneTheme;
   /** Typeface. Load it yourself; Instrument Sans by default, that one comes along. */
   fontFamily?: string;

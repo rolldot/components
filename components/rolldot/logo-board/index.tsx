@@ -69,6 +69,7 @@ export interface LogoBoardProps {
   highlight?: string;
   /** A closing remark, cut smaller in the cell after the last logo: "+2,392 more teams". */
   more?: string;
+  /** Color of the `highlight` part of `line`. */
   accent?: string;
   /** Dark: pale floors in a dark plate. Light: dark floors in a white plate. */
   theme?: SceneTheme;

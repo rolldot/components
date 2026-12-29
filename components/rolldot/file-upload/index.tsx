@@ -13,15 +13,25 @@ import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
 import { type FileUploadId, fileUploadTimeline } from "./timeline";
 
 export interface FileUploadProps extends ProductMotionProps {
+  /** Folder name at the top of the card. */
   folder?: string;
+  /** Name of the dropped file. */
   fileName?: string;
+  /** File size as text, for example "2 MB". */
   fileSize?: string;
+  /** Text in the empty drop area. */
   prompt?: string;
+  /** Label above the progress bar while uploading. */
   pending?: string;
+  /** Label next to the check mark when the upload is done. */
   result?: string;
+  /** Shows or hides the animated mouse pointer. */
   showPointer?: boolean;
+  /** Your preview picture of the file, in a 280 by 210 pixel frame, instead of the sunset drawing. */
   thumbnail?: ReactNode;
+  /** Draws only the card, without backdrop or fit to the frame, so it can sit inside your own layout. */
   inline?: boolean;
+  /** Moves, trims or stretches single parts: "enter", "drag", "drop", "upload", "done". */
   timing?: Timing<FileUploadId>;
 }
 

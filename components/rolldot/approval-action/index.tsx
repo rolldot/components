@@ -18,12 +18,19 @@ import {
 } from "./timeline";
 
 export interface ApprovalActionProps extends ProductMotionProps {
+  /** Draws only the panel, without stage background or pointer, to place it in your own layout. */
   inline?: boolean;
+  /** Panel width in pixels, before scaling. Below 660, only first names are shown. */
   width?: number;
+  /** Email recipient names, all counted but only three shown. An empty list shows example names. */
   recipients?: string[];
+  /** Button that gets pressed, and the message after it: emails sent or no emails sent. */
   outcome?: "approve" | "reject";
+  /** Time of the button press, in frames at 30 fps. The result follows 6 frames later. */
   clickAt?: number;
+  /** Sets data-shot on the "Approve & Send" button, so Camera Move can aim at it. */
   approveTarget?: string;
+  /** Moves, trims or stretches single parts: "click", "result". */
   timing?: Timing<ApprovalActionId>;
 }
 

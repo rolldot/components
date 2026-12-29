@@ -22,11 +22,17 @@ import { useTimeline } from "@/lib/rolldot/timeline";
 import { type PaymentTransferId, paymentTransferTimeline } from "./timeline";
 
 export interface PaymentTransferProps extends FinanceProps<PaymentTransferId> {
+  /** Name under the left circle, which shows the logo. */
   sender?: string;
+  /** Name under the right circle. Its first letter is shown inside the circle. */
   recipient?: string;
+  /** Large amount at the top, with cents. Clamped to 0 through 99999999.99. */
   amount?: number;
+  /** Status line at the bottom while the payment is on its way. */
   pending?: string;
+  /** Status line at the bottom once the payment has arrived. */
   complete?: string;
+  /** SVG shapes for the mark in the sender circle, drawn in a 64 by 64 box. */
   logo?: ReactNode;
 }
 export function PaymentTransfer(props: PaymentTransferProps) {

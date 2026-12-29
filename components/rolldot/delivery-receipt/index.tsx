@@ -17,9 +17,13 @@ import {
 } from "./timeline";
 
 export interface DeliveryReceiptProps extends FoldSceneProps {
+  /** Headline that replaces the counter after the last check mark. `{count}` becomes the number of recipients. */
   title?: string;
+  /** Line of text below the counter and headline. */
   message?: string;
+  /** Names, one avatar with initials each, checked off in turn, up to six. An empty list shows one example name. */
   recipients?: string[];
+  /** Moves, trims or stretches single parts: "receipt", "sent:0", "sent:1" and so on. */
   timing?: Timing<DeliveryReceiptId>;
 }
 

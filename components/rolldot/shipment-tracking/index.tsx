@@ -17,11 +17,17 @@ import {
 import { type ShipmentTrackingId, shipmentTrackingTimeline } from "./timeline";
 export interface ShipmentTrackingProps
   extends CommerceProps<ShipmentTrackingId> {
+  /** Order number in the top left, after the word Order. */
   orderId?: string;
+  /** Name at the start of the route on the map. The route itself does not change. */
   origin?: string;
+  /** Name at the end of the route on the map. The route itself does not change. */
   destination?: string;
+  /** Large headline while the package is on the way. */
   status?: string;
+  /** Headline that replaces the status when the package arrives. */
   arrivalStatus?: string;
+  /** Time on the bottom right card, for the estimated and then the actual arrival. */
   eta?: string;
 }
 function sceneProps(props: ShipmentTrackingProps) {

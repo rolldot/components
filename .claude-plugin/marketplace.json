@@ -1,0 +1,37 @@
+{
+  "name": "rolldot",
+  "owner": {
+    "name": "Rolldot",
+    "email": "hello@rolldot.dev"
+  },
+  "metadata": {
+    "description": "Product videos in Remotion and React with Rolldot."
+  },
+  "plugins": [
+    {
+      "name": "rolldot",
+      "source": "./",
+      "description": "Make product videos in Remotion: a skill for the workflow and the Rolldot MCP server with 83 components and full video templates.",
+      "homepage": "https://rolldot.dev",
+      "repository": "https://github.com/rolldot/rolldot",
+      "license": "MIT",
+      "keywords": [
+        "remotion",
+        "video",
+        "product-demo",
+        "react",
+        "shadcn"
+      ],
+      "strict": false,
+      "skills": [
+        "./skills/remotion-product-video"
+      ],
+      "mcpServers": {
+        "rolldot": {
+          "type": "http",
+          "url": "https://rolldot.dev/mcp"
+        }
+      }
+    }
+  ]
+}

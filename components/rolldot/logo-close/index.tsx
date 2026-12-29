@@ -55,6 +55,7 @@ export interface LogoCloseProps {
   tile?: boolean;
   /** The one colour: the address. */
   accent?: string;
+  /** A dark wall or a light one behind your logo. */
   theme?: SceneTheme;
   /** The wall, fully lit. */
   background?: string;

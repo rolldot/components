@@ -61,6 +61,7 @@ export interface MetricTapeProps {
   note?: string;
   /** The one colour: the mark and the stretch between before and now. */
   accent?: string;
+  /** A dark tape in a dark room, or a light tape in a gray room. */
   theme?: SceneTheme;
   /** The room behind the tape. */
   background?: string;
