@@ -125,6 +125,11 @@ export function CommentThread(props: CommentThreadProps) {
     showPointer = true,
     accent = "#9885ff",
   } = props;
+  // Fits the name beside the knot. Capitals are wider.
+  const coverSize = Math.min(
+    36,
+    200 / (cover.length + 0.4 * (cover.match(/\p{Lu}/gu)?.length ?? 0)),
+  );
   const scene = useProductMotion({ ...props, accent });
   const { dark, edge, frame, panel, color } = scene;
   const tl = useTimeline(
@@ -339,8 +344,8 @@ export function CommentThread(props: CommentThreadProps) {
                   style={{
                     ...abs,
                     left: 20,
-                    top: 38,
-                    fontSize: 36,
+                    top: 38 + (36 - coverSize) * 0.6,
+                    fontSize: coverSize,
                     fontWeight: 700,
                     color: "white",
                     letterSpacing: "-.06em",
