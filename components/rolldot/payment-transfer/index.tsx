@@ -191,7 +191,7 @@ export function PaymentTransfer(props: PaymentTransferProps) {
               }}
             >
               {i ? (
-                name?.slice(0, 1)
+                Array.from(name ?? "")[0]
               ) : (
                 <svg
                   width={104}

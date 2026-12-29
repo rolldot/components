@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Img } from "remotion";
 import { Phone } from "@/components/rolldot/smartphone-mockup";
 import { SwipeTouch, Touch } from "@/components/rolldot/touch-gesture";
@@ -69,6 +69,17 @@ type CarouselView = {
   options?: CarouselOptions;
 };
 
+// Shortens a line that is too long. Accents on capitals and letters like g
+// reach past the line, so the cut keeps a margin.
+const clipText: CSSProperties = {
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  overflowX: "clip",
+  overflowY: "clip",
+  overflowClipMargin: ".12em",
+  textOverflow: "ellipsis",
+};
+
 function LandscapeCard({
   p,
   f,
@@ -133,9 +144,7 @@ function LandscapeCard({
           ...abs(26, 336, 330),
           ...title,
           fontSize: fit(card.title, 69, 323),
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
+          ...clipText,
         }}
       >
         {card.title}
@@ -146,10 +155,8 @@ function LandscapeCard({
         <span
           style={{
             fontSize: fit(card.detail, 20, 272),
-            whiteSpace: "nowrap",
+            ...clipText,
             maxWidth: 272,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
           }}
         >
           {card.detail}

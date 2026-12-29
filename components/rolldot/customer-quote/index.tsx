@@ -127,6 +127,10 @@ const WALL = {
 };
 /** A sheet comes loose this long before it takes its colour, in seconds. */
 const LOOSE = 0.14;
+/** Line height of the phrase, as a share of its plate. */
+const LINE = 0.985;
+/** What stays free above an accent on a capital and below a g, in ems. */
+const FREE = [0.08, 0.006] as const;
 const DARK_INK = "#141312";
 const LIGHT_INK = "#FAF8F3";
 
@@ -190,6 +194,31 @@ const rulerFor =
     if (own) c.letterSpacing = `${tracking * px}px`;
     return c.measureText(s).width + (own ? 0 : [...s].length * tracking * px);
   };
+
+/** How far this text reaches out of a plain plate at the top and at the bottom, in ems. Mostly nowhere. */
+const overOf = (
+  family: string,
+  weight: number,
+  text: string,
+): [number, number] => {
+  const c = document.createElement("canvas").getContext("2d");
+  if (!c || !text) return [0, 0];
+  c.font = `${weight} 1000px ${family}`;
+  const m = c.measureText(text);
+  // The line sits in the plate by the height of the typeface, so that is where its baseline is.
+  const base =
+    (PLATE.height * LINE +
+      (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 1000) /
+    2;
+  const more = (reach: number, room: number, free: number) => {
+    const over = reach / 1000 + free - room;
+    return Number.isFinite(over) ? Math.min(0.5, Math.max(0, over)) : 0;
+  };
+  return [
+    more(m.actualBoundingBoxAscent, base, FREE[0]),
+    more(m.actualBoundingBoxDescent, PLATE.height - base, FREE[1]),
+  ];
+};
 
 /** Measures text once the typeface is there. No frame leaves before that. */
 const useRuler = (family: string, weight: number, text: string) => {
@@ -364,7 +393,7 @@ const Sheet = ({
   const words = (
     <>
       {box.words.map((w) => (
-        <span key={w.x} style={at(box.inset + w.x, 0)}>
+        <span key={w.x} style={at(box.inset + w.x, box.more[0])}>
           {set(w.text)}
         </span>
       ))}
@@ -379,7 +408,7 @@ const Sheet = ({
         overflow: "hidden",
         borderRadius: scene.type * PLATE.radius,
         background: paint.wall,
-        lineHeight: `${box.h * 0.985}px`,
+        lineHeight: `${(box.h - box.more[0] - box.more[1]) * LINE}px`,
       })}
     >
       {words}
@@ -640,9 +669,25 @@ export function CustomerQuote({
             picture: Boolean(avatar),
             aspect,
             ruler,
+            over: overOf(
+              family,
+              fontWeight,
+              words.map((w) => (w.key ? w.text : "")).join(""),
+            ),
           })
         : null,
-    [ruler, words, name, role, company, source, avatar, aspect],
+    [
+      ruler,
+      words,
+      name,
+      role,
+      company,
+      source,
+      avatar,
+      aspect,
+      family,
+      fontWeight,
+    ],
   );
   // Measured again with every new ruler: that is when the typeface has arrived.
   const set = useMemo(() => {

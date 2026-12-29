@@ -97,10 +97,12 @@ function Desktop({
   dark,
   accent,
   orbit,
+  cover,
 }: {
   dark: boolean;
   accent: string;
   orbit: number;
+  cover: number;
 }) {
   return (
     <svg
@@ -112,8 +114,9 @@ function Desktop({
         position: "absolute",
         left: -320,
         top: -232,
+        overflow: cover > 1 ? "visible" : undefined,
         opacity: dark ? 0.26 : 0.31,
-        transform: `translate3d(${125 - orbit * 156}px,-32px,0) rotate(${orbit * 13}deg)`,
+        transform: `translate3d(${125 - orbit * 156}px,-32px,0) rotate(${orbit * 13}deg)${cover > 1 ? ` scale(${cover})` : ""}`,
       }}
     >
       <g transform="rotate(30) scale(9 7.4)">
@@ -644,6 +647,13 @@ export function WindowTimeline(props: WindowTimelineProps) {
   const travel = motionEase(fold / 0.92);
   const orbit = Math.sin(travel * Math.PI);
   const phase = motionEase(scene.frame / 38);
+  // The print is drawn for a wide frame. Grow it to cover a tall or square one.
+  const unit = Math.min(scene.width / 880, scene.height / 495) * scene.scale;
+  const cover = Math.max(
+    1,
+    scene.width / unit / 1350,
+    scene.height / unit / 850,
+  );
   const edge = dark ? "#ffffff27" : "#10183620";
   const glass = dark
     ? "linear-gradient(125deg,#39394fee,#181829f7 57%,#222038f2)"
@@ -667,7 +677,12 @@ export function WindowTimeline(props: WindowTimelineProps) {
         }}
       >
         {!props.inline && !props.background && (
-          <Desktop dark={dark} accent={accent} orbit={travel + day * 0.22} />
+          <Desktop
+            dark={dark}
+            accent={accent}
+            orbit={travel + day * 0.22}
+            cover={cover}
+          />
         )}
         {/* The day sheet lifts into place behind the strips. Each 5-minute
           division is 13 px. Rows and tick marks share the same clock. */}

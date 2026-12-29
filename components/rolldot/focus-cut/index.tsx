@@ -144,7 +144,9 @@ export function FocusCut(props: FocusCutProps) {
   const veil = clamp01(dim) * soft ** 1.5;
   const style = sceneStyle(theme);
   const dimColor = props.dimColor ?? style.room;
-  const grain = active && radius > 0 ? grainTile() : undefined;
+  const tile = active && radius > 0 ? grainTile() : undefined;
+  // Drawn above and part of the address: there is no file a render could miss.
+  const grain = tile && `url(${tile})`;
   const grow = 1 + Math.max(0, breathe) * soft;
 
   // One lens move: the picture grows as focus leaves the old scene and
@@ -227,7 +229,7 @@ export function FocusCut(props: FocusCutProps) {
           style={{
             position: "absolute",
             inset: 0,
-            backgroundImage: `url(${grain})`,
+            backgroundImage: grain,
             opacity: 0.014 * soft,
           }}
         />

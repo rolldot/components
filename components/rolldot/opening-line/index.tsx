@@ -877,12 +877,13 @@ export function OpeningLine({
   // A list written directly into the JSX is new on every frame. Its content is what counts.
   const key = JSON.stringify([lines, highlight]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: key stands for the list
-  const letters = useMemo(() => [...new Set(lines.join(""))].join(""), [key]);
+  const letters = useMemo(() => [...new Set(lines.join(""))].join(""), [key]); // eslint-disable-line
   const ruler = useRuler(family, fontWeight, letters);
   const aspect = width / height;
   // biome-ignore lint/correctness/useExhaustiveDependencies: key stands for the list
   const layout = useMemo(
     () => (ruler ? arrange({ lines, highlight, kicker, ruler, aspect }) : null),
+    // eslint-disable-next-line -- `key` stands for the list
     [ruler, key, kicker, aspect],
   );
   // Measured again with every new ruler: that is when the typeface has arrived.

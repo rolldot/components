@@ -258,19 +258,26 @@ export function Check({
 export function Reveal({
   f,
   delay = 0,
+  above = 0.16,
   children,
 }: {
   f: number;
   delay?: number;
+  /** Room above the line, in em. Accents on capitals stand there. */
+  above?: number;
   children: ReactNode;
 }) {
   const t = ease(f, delay, 27);
+  // Tight letter spacing moves the last letter past the end of the line, so the
+  // box is wider than the line as well.
   return (
     <div
       style={{
+        position: "relative",
+        top: `${-above}em`,
         overflow: "hidden",
-        paddingBottom: ".12em",
-        marginBottom: "-.12em",
+        padding: `${above}em .1em .12em`,
+        margin: `0 -.1em ${-above - 0.12}em`,
       }}
     >
       <div style={{ transform: `translateY(${(1 - t) * 115}%)` }}>

@@ -301,6 +301,7 @@ export const RouteMap = ({
     return () => {
       live = false;
     };
+    // eslint-disable-next-line -- `key` stands for everything the map is made of
   }, [key, isRendering, delayRender, cancelRender, delayPlayback]);
   useLayoutEffect(
     () => () => {
@@ -378,6 +379,7 @@ export const RouteMap = ({
   }, [isRendering]);
 
   // Draws the frame after it has been laid out and before the browser paints it. Only then the render goes on.
+  // eslint-disable-next-line -- it runs after every frame and stops where nothing changed
   useLayoutEffect(() => {
     const el = canvas.current;
     if (!el) return;
@@ -430,6 +432,7 @@ export const RouteMap = ({
       clearTimeout(timer);
       cancelAnimationFrame(next);
     };
+    // eslint-disable-next-line -- `moment` stands for everything in the picture
   }, [moment, isRendering, scene]);
 
   return (

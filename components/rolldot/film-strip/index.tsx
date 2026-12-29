@@ -157,7 +157,9 @@ const usePictures = (key: string): Pictures | null => {
         try {
           await image.decode();
           if (image.naturalWidth > 0) return image;
-        } catch {}
+        } catch {
+          // The message below says which picture is missing.
+        }
         missing = `Film Strip: the picture ${src.slice(0, 200)} could not be loaded. Put the file in your public folder and pass image: staticFile("picture.png"). A picture from another address needs CORS headers.`;
         return undefined;
       }),

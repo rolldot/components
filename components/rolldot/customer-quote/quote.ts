@@ -360,6 +360,8 @@ export type PlateBox = {
   h: number;
   /** Where its text starts inside it. */
   inset: number;
+  /** How much of its height was added above and below for letters that need it. */
+  more: Point;
   slack: number;
   words: { text: string; x: number; beat: number }[];
   /** The key words on it, counted through the whole phrase. */
@@ -433,8 +435,10 @@ export const arrange = (input: {
   picture?: boolean;
   aspect: number;
   ruler: Ruler;
+  /** How far the phrase reaches out of a plain plate at the top and at the bottom, in ems. An Ü does, and a g. */
+  over?: Point;
 }): Arranged => {
-  const { words, aspect, ruler } = input;
+  const { words, aspect, ruler, over = [0, 0] } = input;
   const lift = PLATE.lift;
   const beats = beatsOf(words.filter((w) => w.key).length);
   const em = (text: string) => ruler(text, 100, TRACKING) / 100;
@@ -452,7 +456,7 @@ export const arrange = (input: {
     lead: before - AIR * 0.4,
     trail: after - AIR * 0.4,
   };
-  const keyAir = { top: above(lift) * 0.8, bottom: 0.03 };
+  const keyAir = { top: above(lift) * 0.8 + over[0], bottom: 0.03 + over[1] };
 
   // The wall keeps its area, so the lens and the lamp look the same in every format.
   const tall = aspect < 0.8;
@@ -609,10 +613,11 @@ export const arrange = (input: {
           plates.push({
             line: row,
             x: x - pad,
-            y: y + px(PLATE.top),
+            y: y + px(PLATE.top - over[0]),
             w: piece.w + 2 * pad,
-            h: px(PLATE.height),
+            h: px(PLATE.height + over[0] + over[1]),
             inset: pad,
+            more: [px(over[0]), px(over[1])],
             slack,
             words: piece.words.map((w, k) => ({
               text: w.text,

@@ -192,10 +192,12 @@ function Tunnel({
   travel,
   intensity,
   dark,
+  cover,
 }: {
   travel: number;
   intensity: number;
   dark: boolean;
+  cover: number;
 }) {
   const id = useId();
   return (
@@ -204,7 +206,15 @@ function Tunnel({
       width="1920"
       height="1280"
       viewBox="-960 -640 1920 1280"
-      style={{ ...center, opacity: (dark ? 0.72 : 0.46) + intensity * 0.28 }}
+      style={{
+        ...center,
+        transform:
+          cover > 1
+            ? `translate(-50%, -50%) scale(${cover})`
+            : center.transform,
+        overflow: cover > 1 ? "visible" : undefined,
+        opacity: (dark ? 0.72 : 0.46) + intensity * 0.28,
+      }}
     >
       <defs>
         {apps.map((app) => (
@@ -450,10 +460,17 @@ export function SourceStream(props: SourceStreamProps) {
   // The same square holds the mark between the two layouts.
   const width = 100 + 740 * open + 872 * recap;
   const height = 100 + 94 * open + 442 * recap;
+  // The tunnel is drawn for a wide frame. Grow it to cover a tall or square one.
+  const unit = Math.min(scene.width / 1280, scene.height / 720) * scene.scale;
+  const cover = Math.max(
+    1,
+    scene.width / unit / 1920,
+    scene.height / unit / 1280,
+  );
   return (
     <ProductStage scene={scene} designWidth={1280}>
       <div style={{ position: "relative", width: 1280, height: 720 }}>
-        <Tunnel travel={travel} intensity={pulse} dark={dark} />
+        <Tunnel travel={travel} intensity={pulse} dark={dark} cover={cover} />
         <div
           style={{
             ...center,

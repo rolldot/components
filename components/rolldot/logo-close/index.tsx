@@ -830,7 +830,7 @@ const Wall = ({
   const high = (
     <>
       {src && mark ? (
-        // biome-ignore lint/performance/noImgElement: the camera waits for it by itself
+        /* biome-ignore lint/performance/noImgElement: the camera waits for it by itself */ // eslint-disable-next-line
         <img
           alt=""
           src={src}

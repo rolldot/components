@@ -277,8 +277,8 @@ function ArrivalLabel({
       style={{
         display: "grid",
         overflow: "hidden",
-        paddingBlock: ".1em",
-        marginBlock: "-.1em",
+        padding: ".1em",
+        margin: "-.1em",
       }}
     >
       {[before, after].map((text, i) => (
@@ -337,7 +337,8 @@ function Tracking({ p, f }: { p: Shop; f: number; offset: number }) {
             marginTop: 8,
           }}
         >
-          <Reveal f={f}>
+          {/* The status that leaves must not reach the order number above. */}
+          <Reveal f={f} above={0}>
             <ArrivalLabel
               before={p.status}
               after={p.arrivalStatus}

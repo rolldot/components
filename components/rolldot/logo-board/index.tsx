@@ -499,6 +499,7 @@ const useMarks = ({
       live = false;
       release();
     };
+    // eslint-disable-next-line -- `key` stands for everything the board is made of
   }, [key, isRendering, delayRender, release, cancelRender]);
   // The render goes on once the scene with the logos is in place. Any earlier, and it takes an empty frame.
   useLayoutEffect(() => {

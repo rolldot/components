@@ -234,7 +234,7 @@ export function TransactionFeed(props: TransactionFeedProps) {
                     fontWeight: 580,
                   }}
                 >
-                  {name?.slice(0, 1)}
+                  {Array.from(name ?? "")[0]}
                 </div>
                 <div>
                   <div

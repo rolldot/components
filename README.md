@@ -96,7 +96,7 @@ Rendered from the components themselves, with sample content. Select a clip to t
 | [Fennock](https://rolldot.dev/templates/fennock) | Feature reveal | 12.5 s | Press a shortcut, find a command and capture a region of the screen. | [ZIP](https://rolldot.dev/templates/fennock.zip) |
 | [Monthra](https://rolldot.dev/templates/monthra) | Data story | 13 s | Turn a month of daily figures into a report with linked charts and a closing growth metric. | [ZIP](https://rolldot.dev/templates/monthra.zip) |
 
-The template code is MIT licensed. Some projects include AI-generated music, with its terms in `AUDIO-LICENSE.txt`.
+The template code is MIT licensed. Some projects include AI-generated audio, with its terms in `AUDIO-LICENSE.txt`.
 
 ## Install
 

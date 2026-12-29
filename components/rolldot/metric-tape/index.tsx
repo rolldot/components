@@ -424,6 +424,7 @@ export function MetricTape({
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   const join = useMemo(
     () => letterJoins({ family, weight: fontWeight, tracking: LABEL_SPACING }),
+    // eslint-disable-next-line -- `ruler` is new once the typeface has arrived
     [ruler, family, fontWeight],
   );
 
@@ -798,6 +799,7 @@ export function MetricTape({
         </>
       ),
     };
+    // eslint-disable-next-line -- `cutKey` stands for everything in the picture
   }, [cutKey]);
 
   // The head is as large as what stands on it: figure, line and note.

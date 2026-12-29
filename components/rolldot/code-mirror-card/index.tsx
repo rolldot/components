@@ -291,8 +291,10 @@ export function CodeMirrorCard(props: CodeMirrorCardProps) {
   const flight = motionEase(
     scene.frame / Math.max(1, timeline.get("release").end),
   );
-  if (!props.background && !inline)
-    scene.background = `radial-gradient(ellipse at ${14 + 23 * mix}% 85%,color-mix(in srgb,${color} ${dark ? 24 : 32}%,transparent),transparent 65%),linear-gradient(150deg,${dark ? "#1a1d2a,#090a0f 45%,#20212a" : "#f2f4ff,#dae1e8 50%,#cbd2e4"})`;
+  const ground =
+    props.background || inline
+      ? scene.background
+      : `radial-gradient(ellipse at ${14 + 23 * mix}% 85%,color-mix(in srgb,${color} ${dark ? 24 : 32}%,transparent),transparent 65%),linear-gradient(150deg,${dark ? "#1a1d2a,#090a0f 45%,#20212a" : "#f2f4ff,#dae1e8 50%,#cbd2e4"})`;
   const panel: CSSProperties = {
     ...scene.panel,
     background: dark
@@ -325,11 +327,11 @@ export function CodeMirrorCard(props: CodeMirrorCardProps) {
         />
       )}
       <span style={{ color: property }}>{name}</span>=
-      <span style={{ color: literal }}>"</span>
+      <span style={{ color: literal }}>{'"'}</span>
       <span style={{ ...motionClip, color: literal }}>
         {value.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}
       </span>
-      <span style={{ color: literal }}>"</span>
+      <span style={{ color: literal }}>{'"'}</span>
       {name === "accent" && (
         <>
           <span
@@ -357,7 +359,7 @@ export function CodeMirrorCard(props: CodeMirrorCardProps) {
   );
   return (
     <ProductStage
-      scene={scene}
+      scene={{ ...scene, background: ground }}
       inline={inline}
       designWidth={1160}
       designHeight={652}

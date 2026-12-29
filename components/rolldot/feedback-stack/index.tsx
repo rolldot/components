@@ -124,7 +124,7 @@ export function FeedbackStack(props: FeedbackStackProps) {
                     }}
                   >
                     {name}
-                    {channels[i] && `　·　${channels[i]}`}
+                    {channels[i] && `\u3000·\u3000${channels[i]}`}
                   </div>
                   <div
                     style={{

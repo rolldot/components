@@ -271,7 +271,7 @@ export function ResultReveal(props: ResultRevealProps) {
                             fontWeight: 650,
                           }}
                         >
-                          {row.label.trim().charAt(0).toUpperCase()}
+                          {Array.from(row.label.trim())[0]?.toUpperCase()}
                         </span>
                       )}
                       <div style={{ display: "grid", minWidth: 0, gap: 3 }}>

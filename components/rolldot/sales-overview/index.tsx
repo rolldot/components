@@ -106,7 +106,7 @@ function Revenue({ p, f, offset }: { p: Shop; f: number; offset: number }) {
         >
           <Logo p={p} size={47} />
           <div style={{ fontSize: 32, color: gray }}>
-            Sales overview　 /　 Last 7 days
+            {"Sales overview\u3000 /\u3000 Last 7 days"}
           </div>
         </div>
         <div style={{ ...row, marginTop: 65 }}>

@@ -152,7 +152,7 @@ export function ApprovalAction(props: ApprovalActionProps) {
             const words = name.trim().split(/\s+/);
             const initials = words
               .slice(0, 2)
-              .map((word) => word.charAt(0))
+              .map((word) => Array.from(word)[0])
               .join("")
               .toUpperCase();
             return (
