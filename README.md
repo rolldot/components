@@ -1,6 +1,6 @@
 # Rolldot components
 
-78 React components for launch films, product demos and release videos in [Remotion](https://www.remotion.dev). You copy the source into your project and change it there.
+79 React components for launch films, product demos and release videos in [Remotion](https://www.remotion.dev). You copy the source into your project and change it there.
 
 See every component move at [rolldot.dev](https://rolldot.dev/docs/getting-started/introduction).
 
@@ -37,6 +37,7 @@ The [installation guide](https://rolldot.dev/docs/getting-started/installation) 
 - [Screenshot Move](https://rolldot.dev/docs/camera/screenshot-move): Films one screenshot of your product in a single camera move. The picture stands in a dark room as a window, the camera goes from spot to spot in close-up and settles on the whole screen.
 - [Screenshot Walk](https://rolldot.dev/docs/camera/screenshot-walk): Films several screenshots of your product, one after another, in a single camera move. The pictures float side by side on a dark wall as a row of windows, the camera pauses on one detail of each and settles on the last one.
 - [Team Cursors](https://rolldot.dev/docs/camera/team-cursors): Films a team at work on your React interface. Named mouse pointers go to the elements they work on, one after another, the camera follows in close-up and settles on the whole screen with every pointer at rest.
+- [Opening Line](https://rolldot.dev/docs/camera/opening-line): Opens your film on one statement under a wall lamp. The lamp comes on from left to right, the camera travels with its light along the first line, and the light then reaches down for the rest.
 
 ### Transitions
 
