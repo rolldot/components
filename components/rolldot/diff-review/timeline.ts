@@ -118,8 +118,12 @@ const BEFORE_LIFT = 8;
 const LAND = 14;
 /** Frames the new lines take to take their colour. */
 const SHOW = 5;
+/** Frames the lift is held back, so it comes shortly before the end. The change takes them, as far as its pace allows. */
+const LATER = 43;
+/** The most a stroke or a key may slow down for that, as a share of its own pace. What is left over waits before the change begins. */
+const SLOWER = 0.486;
 /** Frames the finished picture stays. */
-const HOLD = 66;
+const HOLD = 23;
 
 interface Step {
   kind: "removed" | "added";
@@ -127,42 +131,52 @@ interface Step {
   gap: number;
 }
 
-export const diffReviewTimeline = defineTimeline(
-  (props: DiffReviewTimingProps): TimelineElement<DiffReviewElementId>[] => {
-    const rows = rowsOf(props);
-    const plan = rows.flatMap((row, i): Step[] => {
-      if (row.kind === "context") return [];
-      const next = rows.slice(i + 1).find((r) => r.kind !== "context");
-      if (row.kind === "removed")
-        return [
-          {
-            kind: row.kind,
-            motion: STRIKE,
-            gap: next ? (next.kind === "added" ? BEFORE_ADD : STRIKE_GAP) : 0,
-          },
-        ];
-      const keys = [...row.text].length - indentOf(row.text);
+/** What every changed row takes at its own pace, and how much a long change is hurried. */
+const planOf = (rows: readonly DiffRow[]) => {
+  const plan = rows.flatMap((row, i): Step[] => {
+    if (row.kind === "context") return [];
+    const next = rows.slice(i + 1).find((r) => r.kind !== "context");
+    if (row.kind === "removed")
       return [
         {
           kind: row.kind,
-          motion: Math.min(Math.max(keys * KEY, LINE_LEAST), LINE_MOST),
-          gap: next ? LINE_GAP : 0,
+          motion: STRIKE,
+          gap: next ? (next.kind === "added" ? BEFORE_ADD : STRIKE_GAP) : 0,
         },
       ];
-    });
-    const sum = plan.reduce((all, step) => all + step.motion + step.gap, 0);
-    const pace = sum > CHANGE_MOST ? CHANGE_MOST / sum : 1;
+    const keys = [...row.text].length - indentOf(row.text);
+    return [
+      {
+        kind: row.kind,
+        motion: Math.min(Math.max(keys * KEY, LINE_LEAST), LINE_MOST),
+        gap: next ? LINE_GAP : 0,
+      },
+    ];
+  });
+  const sum = plan.reduce((all, step) => all + step.motion + step.gap, 0);
+  return { plan, sum, pace: sum > CHANGE_MOST ? CHANGE_MOST / sum : 1 };
+};
+
+export const diffReviewTimeline = defineTimeline(
+  (props: DiffReviewTimingProps): TimelineElement<DiffReviewElementId>[] => {
+    const { plan, sum, pace } = planOf(rowsOf(props));
+    // Every stroke, line and pause takes its share of the frames that hold the lift back, but none gets slower
+    // than a hand looks. A short change cannot take them all: the rest goes before the first stroke, where the
+    // camera uses it to come closer.
+    const more = sum > 0 ? Math.min(LATER / sum, SLOWER) : 0;
+    const rate = pace + more;
+    const lead = sum > 0 ? LATER - more * sum : 0;
 
     const elements: TimelineElement<DiffReviewElementId>[] = [];
     const count = { removed: 0, added: 0 };
-    let at = WAIT;
+    let at = WAIT + lead;
     let previous: DiffReviewElementId | undefined;
     for (const step of plan) {
       const removed = step.kind === "removed";
       const n = removed ? count.removed++ : count.added++;
       const id: DiffReviewElementId = removed ? `remove:${n}` : `add:${n}`;
-      const motion = step.motion * pace;
-      const length = motion + step.gap * pace;
+      const motion = step.motion * rate;
+      const length = motion + step.gap * rate;
       elements.push({
         id,
         lane: removed ? "removed" : "added",
@@ -191,7 +205,12 @@ export const diffReviewTimeline = defineTimeline(
 
 /** Frames (at 30 fps) from the first picture to the end of the hold, before `delay` and `speed`. */
 export function diffReviewFrames(props: DiffReviewTimingProps = {}) {
-  const elements = diffReviewTimeline(props, { length: 0 });
-  const end = elements[elements.length - 1];
-  return Math.ceil((end ? end.start + end.length : WAIT) + HOLD);
+  const { plan, pace } = planOf(rowsOf(props));
+  // Counted at the pace of the rows themselves: what holds the lift back is taken from the hold, so a change
+  // runs as long as it always did.
+  let at = WAIT;
+  for (const step of plan) at += step.motion * pace + step.gap * pace;
+  const lifts = plan.some((step) => step.kind === "added");
+  const end = lifts ? at + BEFORE_LIFT + LAND : at;
+  return Math.ceil(end + (LATER + HOLD));
 }

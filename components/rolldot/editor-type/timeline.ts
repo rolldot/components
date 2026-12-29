@@ -90,8 +90,26 @@ const BEFORE_HIGHLIGHT = 6;
 const LAND = 14;
 /** Frames the highlight takes to take its colour. */
 const SHOW = 5;
+/** Frames the highlight is held back, so it lands shortly before the end. The typing takes them, as far as its pace allows. */
+const LATER = 37;
+/** The most a key may slow down for that, as a share of its own pace. What is left over waits before the first key. */
+const SLOWER = 0.338;
 /** Frames the finished picture stays. */
-const HOLD = 60;
+const HOLD = 23;
+
+/** What every line takes at its own pace, and how much a long file is hurried. */
+const planOf = (lines: readonly string[]) => {
+  const plan = lines.map((line, i) => {
+    const keys = [...line].length - indentOf(line);
+    const typing =
+      i === 0
+        ? Math.min(keys * KEY_FIRST, FIRST_MOST)
+        : Math.min(Math.max(keys * KEY, LINE_LEAST), LINE_MOST);
+    return { typing, gap: i < lines.length - 1 ? GAPS[i % GAPS.length] : 0 };
+  });
+  const sum = plan.reduce((all, line) => all + line.typing + line.gap, 0);
+  return { plan, sum, pace: sum > TYPING_MOST ? TYPING_MOST / sum : 1 };
+};
 
 export const editorTypeTimeline = defineTimeline(
   ({
@@ -99,22 +117,18 @@ export const editorTypeTimeline = defineTimeline(
     highlight = DEFAULT_HIGHLIGHT,
   }: EditorTypeTimingProps): TimelineElement<EditorTypeElementId>[] => {
     const lines = linesOf(code);
-    const plan = lines.map((line, i) => {
-      const keys = [...line].length - indentOf(line);
-      const typing =
-        i === 0
-          ? Math.min(keys * KEY_FIRST, FIRST_MOST)
-          : Math.min(Math.max(keys * KEY, LINE_LEAST), LINE_MOST);
-      return { typing, gap: i < lines.length - 1 ? GAPS[i % GAPS.length] : 0 };
-    });
-    const sum = plan.reduce((all, line) => all + line.typing + line.gap, 0);
-    const pace = sum > TYPING_MOST ? TYPING_MOST / sum : 1;
+    const { plan, sum, pace } = planOf(lines);
+    // The first line keeps its pace, it is seen from close up. What follows shares the frames that hold the
+    // highlight back, but no key gets slower than typing looks. A short file cannot take them all: the rest
+    // goes before the first key, where the camera uses it to come closer.
+    const rest = sum - (plan[0]?.typing ?? 0);
+    const more = rest > 0 ? Math.min(LATER / rest, SLOWER) : 0;
 
     const elements: TimelineElement<EditorTypeElementId>[] = [];
-    let at = WAIT;
+    let at = WAIT + (LATER - more * rest);
     plan.forEach((line, i) => {
-      const typing = line.typing * pace;
-      const length = typing + line.gap * pace;
+      const typing = line.typing * (pace + (i > 0 ? more : 0));
+      const length = typing + line.gap * (pace + more);
       elements.push({
         id: `line:${i}`,
         lane: "code",
@@ -144,7 +158,15 @@ export const editorTypeTimeline = defineTimeline(
 
 /** Frames (at 30 fps) from the first picture to the end of the hold, before `delay` and `speed`. */
 export function editorTypeFrames(props: EditorTypeTimingProps = {}) {
-  const elements = editorTypeTimeline(props, { length: 0 });
-  const end = elements[elements.length - 1];
-  return Math.ceil((end ? end.start + end.length : WAIT) + HOLD);
+  const lines = linesOf(props.code);
+  const { plan, pace } = planOf(lines);
+  // Counted at the pace of the lines themselves: what holds the highlight back is taken from the hold, so a
+  // file runs as long as it always did.
+  let at = WAIT;
+  for (const line of plan) at += line.typing * pace + line.gap * pace;
+  const end =
+    highlightOf(props.highlight, lines.length).length > 0
+      ? at + BEFORE_HIGHLIGHT + LAND
+      : at;
+  return Math.ceil(end + (LATER + HOLD));
 }
