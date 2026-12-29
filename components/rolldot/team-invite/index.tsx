@@ -535,6 +535,10 @@ export function TeamInvite(props: TeamInviteProps) {
             <div
               style={{
                 ...motionClip,
+                // The padding holds the last letter. As `clip`, an inline
+                // block would stand on its text and move.
+                overflowX: "hidden",
+                overflowY: "hidden",
                 display: "inline-block",
                 maxWidth: 427,
                 padding: "11px 22px",

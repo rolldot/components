@@ -16,6 +16,7 @@ import {
   useSceneFrame,
 } from "@/lib/rolldot/frame-rate";
 import { useGlide } from "@/lib/rolldot/glide";
+import { letterJoins } from "@/lib/rolldot/letter-joins";
 import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import {
   monoStack,
@@ -153,6 +154,8 @@ const LIFT = { tape: 16, head: 70 };
 const LEAD = 220;
 const NOTE = 32;
 const FIGURE_SPACING = -0.035;
+/** And of the line below it. */
+const LABEL_SPACING = -0.02;
 /** Digits after the point a step needs to be written out. */
 const digitsOf = (step: number) =>
   [0, 1, 2, 3, 4, 5, 6].find(
@@ -415,6 +418,13 @@ export function MetricTape({
     family,
     fontWeight,
     [...new Set(whole(tape.end) + whole(tape.start) + meaning)].join(""),
+  );
+
+  // Measured again with every new ruler: that is when the typeface has arrived.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
+  const join = useMemo(
+    () => letterJoins({ family, weight: fontWeight, tracking: LABEL_SPACING }),
+    [ruler, family, fontWeight],
   );
 
   /* ---------------------------------------------------------------- layout */
@@ -1030,12 +1040,12 @@ export function MetricTape({
                 fontSize: plan.label,
                 lineHeight: 1.14,
                 fontWeight,
-                letterSpacing: "-0.02em",
+                letterSpacing: `${LABEL_SPACING}em`,
                 textWrap: "balance",
                 color: style.text.main,
               }}
             >
-              {meaning}
+              {join(meaning)}
             </div>
           ) : null}
           {small ? (

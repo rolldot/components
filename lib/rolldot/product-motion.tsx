@@ -30,10 +30,20 @@ export const motionEase = (p: number) => {
 };
 export const motionSpring = (p: number) =>
   1 - (1 - motionClamp(p)) ** 4 * Math.cos(6.6 * motionClamp(p));
+/**
+ * One line of text that ends in an ellipsis when it runs out of room. Tight
+ * letter spacing also counts behind the last letter, so its ink reaches past
+ * the box: the clip leaves it that much. A browser that knows no `clip` keeps
+ * `hidden`.
+ */
 export const motionClip: CSSProperties = {
   whiteSpace: "nowrap",
   minWidth: 0,
+  minHeight: 0,
   overflow: "hidden",
+  overflowX: "clip",
+  overflowY: "clip",
+  overflowClipMargin: ".1em",
   textOverflow: "ellipsis",
 };
 

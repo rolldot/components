@@ -2,6 +2,7 @@
 
 import {
   type CSSProperties,
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -21,6 +22,7 @@ import {
   useSceneConfig,
   useSceneFrame,
 } from "@/lib/rolldot/frame-rate";
+import { letterJoins } from "@/lib/rolldot/letter-joins";
 import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import {
   SCENE_ACCENT,
@@ -40,6 +42,7 @@ import {
   type Ruler,
   sampleQuote,
   TRACKING,
+  WHO,
   wordsOf,
 } from "./quote";
 
@@ -328,6 +331,7 @@ type Paint = {
  */
 const Sheet = ({
   box,
+  set,
   room,
   glow,
   scene,
@@ -336,6 +340,7 @@ const Sheet = ({
   paint,
 }: {
   box: PlateBox;
+  set: PageProps["set"];
   /** How much of the room its line has made for it by now. */
   room: number;
   glow: boolean;
@@ -360,7 +365,7 @@ const Sheet = ({
     <>
       {box.words.map((w) => (
         <span key={w.x} style={at(box.inset + w.x, 0)}>
-          {w.text}
+          {set(w.text)}
         </span>
       ))}
     </>
@@ -398,6 +403,9 @@ const Sheet = ({
 
 type PageProps = {
   scene: Arranged;
+  /** Sets text: its letters with the hairlines between them closed. The name plate is set less tight, line by line. */
+  set: (text: string) => ReactNode;
+  setWho: Record<Arranged["who"]["lines"][number]["kind"], PageProps["set"]>;
   cue: Cue;
   paint: Paint;
   /** Which beat of the phrase each key word comes up with. */
@@ -412,7 +420,7 @@ type PageProps = {
 };
 
 const Page = (props: PageProps) => {
-  const { scene, cue, paint, beats } = props;
+  const { scene, set, cue, paint, beats } = props;
   const t =
     (Math.max(0, useSceneFrame() - props.delay) * props.speed) / SCENE_FPS;
   const { who } = scene;
@@ -482,7 +490,7 @@ const Page = (props: PageProps) => {
                           opacity: lifted ? 0 : read(w.n) * (box ? 1 : back),
                         }}
                       >
-                        {w.text}
+                        {set(w.text)}
                         {k < piece.words.length - 1 ? " " : ""}
                       </span>
                     );
@@ -491,6 +499,7 @@ const Page = (props: PageProps) => {
                 {box ? (
                   <Sheet
                     box={box}
+                    set={set}
                     room={room}
                     // Camera Move lets four things throw their colour. The first sheets do.
                     glow={scene.plates.indexOf(box) < 4}
@@ -569,7 +578,7 @@ const Page = (props: PageProps) => {
                   opacity: shown,
                 })}
               >
-                {row.text}
+                {props.setWho[row.kind](row.text)}
               </div>
             ))}
           </div>
@@ -635,10 +644,24 @@ export function CustomerQuote({
         : null,
     [ruler, words, name, role, company, source, avatar, aspect],
   );
+  // Measured again with every new ruler: that is when the typeface has arrived.
+  const set = useMemo(() => {
+    if (!ruler) return null;
+    const by = (tracking: number) =>
+      letterJoins({ family, weight: fontWeight, tracking });
+    return {
+      set: by(TRACKING),
+      setWho: {
+        main: by(WHO.main.tracking),
+        second: by(WHO.second.tracking),
+        quiet: by(WHO.quiet.tracking),
+      },
+    };
+  }, [ruler, family, fontWeight]);
   const onAccent = useMemo(() => inkOn(accent), [accent]);
   const tone = light ? WALL.light : WALL.dark;
   const wall = tone.wall;
-  if (!scene || (avatar && !picture))
+  if (!scene || !set || (avatar && !picture))
     return <AbsoluteFill style={{ background: wall }} />;
 
   const beats = beatsOf(words.filter((w) => w.key).length).flatMap((beat, b) =>
@@ -729,6 +752,7 @@ export function CustomerQuote({
       >
         <Page
           scene={scene}
+          {...set}
           cue={cue}
           paint={{
             wall,

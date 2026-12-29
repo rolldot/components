@@ -15,6 +15,7 @@ import {
   useSceneConfig,
   useSceneFrame,
 } from "@/lib/rolldot/frame-rate";
+import { letterJoins } from "@/lib/rolldot/letter-joins";
 import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import {
   monoStack,
@@ -30,9 +31,11 @@ import {
   cue,
   type Layout,
   lampAt,
+  NAME_TRACKING,
   type Row,
   RUN,
   type Ruler,
+  TAGLINE_TRACKING,
 } from "./layout";
 
 export { logoCloseSeconds } from "./layout";
@@ -525,17 +528,21 @@ const Grain = ({
 
 /* ---------------------------------------------------------------------- wall */
 
-const Texts = ({
-  rows,
-  size,
-  family,
-  weight,
-  colour,
-}: {
+/** Text of one kind: its lines, its typeface, and `set`, which closes the hairlines between its letters. */
+type Text = {
   rows: readonly Row[];
-  size: readonly [number, number];
   family: string;
   weight: number;
+  set: (text: string) => ReactNode;
+};
+
+const Texts = ({
+  text: { rows, family, weight, set },
+  size,
+  colour,
+}: {
+  text: Text;
+  size: readonly [number, number];
   colour: string;
 }) =>
   rows.length ? (
@@ -554,7 +561,7 @@ const Texts = ({
           fontSize={row.size}
           letterSpacing={row.size * row.tracking}
         >
-          {row.text}
+          {set(row.text)}
         </text>
       ))}
     </svg>
@@ -592,7 +599,7 @@ const Swept = ({
   mark: Box | null;
   src: string | null;
   tile: boolean;
-  texts: readonly { rows: readonly Row[]; family: string; weight: number }[];
+  texts: readonly Text[];
 }) => {
   const count = Math.round(clamp(reach / 5, 1, COPIES));
   const steps = Array.from(
@@ -665,7 +672,7 @@ const Swept = ({
                     fontSize={row.size}
                     letterSpacing={row.size * row.tracking}
                   >
-                    {row.text}
+                    {t.set(row.text)}
                   </text>
                 ))}
               </g>
@@ -728,6 +735,25 @@ const Wall = ({
   const dark = theme !== "light";
   const { size, group, mark, titles, rows, address, height, low } = layout;
   const stone = useMemo(() => parse(base), [base]);
+  // Measured again with every new layout: that is when the typeface has arrived.
+  const [title, sentence, where] = useMemo((): [Text, Text, Text] => {
+    const text = (
+      rows: readonly Row[],
+      family: string,
+      weight: number,
+      tracking: number,
+    ) => ({
+      rows,
+      family,
+      weight,
+      set: letterJoins({ family, weight, tracking, svg: true }),
+    });
+    return [
+      text(titles, sans, WEIGHT.name, NAME_TRACKING),
+      text(rows, sans, WEIGHT.tagline, TAGLINE_TRACKING),
+      text(address ? [address] : [], mono, WEIGHT.url, 0),
+    ];
+  }, [titles, rows, address, sans, mono]);
 
   // What is left without the lamp, and what a flat surface gets with it.
   const rest = dark ? 0.1 : 0.5;
@@ -820,31 +846,13 @@ const Wall = ({
           }}
         />
       ) : null}
-      <Texts
-        rows={titles}
-        size={size}
-        family={sans}
-        weight={600}
-        colour={s.text.main}
-      />
+      <Texts text={title} size={size} colour={s.text.main} />
     </>
   );
   const flatParts = (
     <>
-      <Texts
-        rows={rows}
-        size={size}
-        family={sans}
-        weight={550}
-        colour={s.text.main}
-      />
-      <Texts
-        rows={address ? [address] : []}
-        size={size}
-        family={mono}
-        weight={500}
-        colour={accent}
-      />
+      <Texts text={sentence} size={size} colour={s.text.main} />
+      <Texts text={where} size={size} colour={accent} />
     </>
   );
 
@@ -867,14 +875,7 @@ const Wall = ({
         mark={logo ? mark : null}
         src={src}
         tile={tile}
-        texts={
-          logo
-            ? [{ rows: titles, family: sans, weight: 600 }]
-            : [
-                { rows, family: sans, weight: 550 },
-                { rows: address ? [address] : [], family: mono, weight: 500 },
-              ]
-        }
+        texts={logo ? [title] : [sentence, where]}
       />
     ) : (
       <Cast

@@ -11,7 +11,7 @@
     {
       "name": "rolldot",
       "source": "./",
-      "description": "Make product videos in Remotion: a skill for the workflow and the Rolldot MCP server with 83 components and full video templates.",
+      "description": "Make product videos in Remotion: a skill for the workflow and the Rolldot MCP server with 84 components and full video templates.",
       "homepage": "https://rolldot.dev",
       "repository": "https://github.com/rolldot/rolldot",
       "license": "MIT",

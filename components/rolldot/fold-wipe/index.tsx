@@ -18,6 +18,8 @@ export interface FoldWipeProps extends FoldSceneProps {
   fromText?: string;
   /** Headline of the sample card after the cut. Ignored when `to` is set. */
   toText?: string;
+  /** Light or dark sample card before the cut. The one after it takes `accent`. Your own `from` and `to` stay as they are. */
+  theme?: "light" | "dark";
   /** Frame at 30 fps at the middle of the wipe, where the scene changes. */
   at?: number;
   /** Length of the wipe in frames at 30 fps, at least 2. */
@@ -29,7 +31,7 @@ export interface FoldWipeProps extends FoldSceneProps {
 }
 
 export function FoldWipe(props: FoldWipeProps) {
-  const scene = useFoldScene(props);
+  const scene = useFoldScene({ ...props, theme: props.theme ?? "light" });
   const { frame, length, glide } = scene;
   const tl = useTimeline(foldWipeTimeline, props, length, props.timing);
   const {
@@ -39,7 +41,7 @@ export function FoldWipe(props: FoldWipeProps) {
     fromText = "Three reports.",
     toText = "One bug.",
   } = props;
-  const { width, height, font, accent, unit } = scene;
+  const { width, height, font, accent, unit, dark, color } = scene;
   const p = tl.get("wipe").progress(frame);
   const after = p >= 0.5;
   const content = after ? to : from;
@@ -58,8 +60,10 @@ export function FoldWipe(props: FoldWipeProps) {
             display: "grid",
             placeItems: "center",
             fontFamily: font,
-            background: props.background ?? (after ? accent : "#edf1f4"),
-            color: props.ink ?? (after ? "white" : "#101419"),
+            background:
+              props.background ??
+              (after ? accent : dark ? "#181a1f" : "#edf1f4"),
+            color: props.ink ?? (after ? "white" : color),
           }}
         >
           <div

@@ -6,7 +6,7 @@
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-161616?style=flat-square"></a>
   <a href="https://rolldot.dev/docs/getting-started/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-161616?style=flat-square"></a>
   <a href="https://www.remotion.dev"><img alt="Remotion 4" src="https://img.shields.io/badge/Remotion-4-161616?style=flat-square"></a>
-  <a href="#components"><img alt="83 components" src="https://img.shields.io/badge/components-83-FF5834?style=flat-square"></a>
+  <a href="#components"><img alt="84 components" src="https://img.shields.io/badge/components-84-FF5834?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
   <a href="#free-remotion-templates"><b>Templates</b></a>
 </p>
 
-Rolldot is a free library of 83 [Remotion](https://www.remotion.dev) components for launch films, product demos and release videos in React: camera moves over your own interface, terminal runs, dashboards, phone mockups, transitions and closing logos. You add the source to your project with the shadcn CLI and change it there. Everything here is MIT licensed.
+Rolldot is a free library of 84 [Remotion](https://www.remotion.dev) components for launch films, product demos and release videos in React: camera moves over your own interface, terminal runs, dashboards, phone mockups, transitions and closing logos. You add the source to your project with the shadcn CLI and change it there. Everything here is MIT licensed.
 
 Rather start from a finished film? The website has 9 [Remotion video templates](https://rolldot.dev/templates) you can edit in the browser and export as MP4 or as a React project.
 
@@ -165,6 +165,7 @@ The [MCP guide](https://rolldot.dev/docs/getting-started/mcp-server) covers Curs
 | [Customer Quote](https://rolldot.dev/docs/camera/customer-quote) | One sentence a customer said, as a shot of its own. The camera reads it line by line from close by and steps back, the key phrase lifts off the wall in your color, and the name plate rises last. | `@rolldot/customer-quote` |
 | [Logo Close](https://rolldot.dev/docs/camera/logo-close) | Ends your film on your logo as a raised sign on a wall. A lamp comes in low and climbs: first only the edges catch it, then long shadows swing round and shrink, and the color arrives last. | `@rolldot/logo-close` |
 | [Logo Board](https://rolldot.dev/docs/camera/logo-board) | Mills the logos of your customers into one metal plate, a cell for each. The camera starts low at the first cut, a lamp slides across and fills one logo after the other with light, and the last picture holds the whole board. | `@rolldot/logo-board` |
+| [Flip Wheel](https://rolldot.dev/docs/camera/flip-wheel) | Flips through the numbers that came before and stops at yours: a version, a date or a milestone. The leaves of an open wheel rattle past the camera, and the last one falls slowly, in your color. | `@rolldot/flip-wheel` |
 
 ### Transitions
 

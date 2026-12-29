@@ -6,7 +6,13 @@
 
 export type Ruler = (text: string, px: number, tracking: number) => number;
 
-export type Word = { text: string; key: boolean };
+export type Word = {
+  text: string;
+  key: boolean;
+  /** What stands on the first or the last word of the phrase and is not part of it: a bracket before, a full stop after. It stays off the plate. */
+  lead?: string;
+  trail?: string;
+};
 
 // The person and the company are the ones Camera Move's sample app already shows. No new names.
 export const sampleQuote = {
@@ -37,8 +43,9 @@ const tidy = (text: string) =>
     .replace(/^["“”„«»]+\s*|\s*["“”«»]+$/g, "");
 
 /**
- * The quote as words. A word belongs to the key phrase when it shares a letter with it, so a full stop or a comma
- * that follows the phrase stays on its word. Without a phrase, or with one the quote does not contain, no word is key.
+ * The quote as words. A word belongs to the key phrase when it shares a letter with it. What else stands on that word,
+ * like a full stop or a comma, is kept apart: the plate holds what you marked and nothing more. Without a phrase, or
+ * with one the quote does not contain, no word is key.
  */
 export const wordsOf = (quote: string, highlight = ""): Word[] => {
   const text = tidy(quote);
@@ -47,11 +54,34 @@ export const wordsOf = (quote: string, highlight = ""): Word[] => {
   if (from < 0 && phrase)
     from = text.toLowerCase().indexOf(phrase.toLowerCase());
   const to = from + phrase.length;
-  return [...text.matchAll(/\S+/g)].map((found) => ({
-    text: found[0],
-    key: from >= 0 && found.index < to && found.index + found[0].length > from,
-  }));
+  return [...text.matchAll(/\S+/g)].map((found) => {
+    const [start, end] = [found.index, found.index + found[0].length];
+    if (from < 0 || start >= to || end <= from)
+      return { text: found[0], key: false };
+    return {
+      text: found[0],
+      key: true,
+      lead: start < from ? text.slice(start, from) : undefined,
+      trail: end > to ? text.slice(to, end) : undefined,
+    };
+  });
 };
+
+/** A word in the pieces that are set apart. Only the first piece has a space before it. */
+const piecesOf = (word: Word) =>
+  word.key && (word.lead || word.trail)
+    ? [
+        { text: word.lead ?? "", key: false },
+        {
+          text: word.text.slice(
+            word.lead?.length ?? 0,
+            word.text.length - (word.trail?.length ?? 0),
+          ),
+          key: true,
+        },
+        { text: word.trail ?? "", key: false },
+      ].filter((piece) => piece.text)
+    : [{ text: word.text, key: word.key }];
 
 /* ------------------------------------------------------------------ numbers */
 
@@ -69,6 +99,12 @@ export const PLATE = {
   height: 1.13,
   radius: 0.1,
   lift: 0.16,
+};
+/** Line height and letter spacing on the name plate, in ems: the first line, the one below it, the source. */
+export const WHO = {
+  main: { line: 1.14, tracking: -0.035 },
+  second: { line: 1.24, tracking: -0.025 },
+  quiet: { line: 1.42, tracking: -0.01 },
 };
 /** The phrase stands up in at most this many beats. A longer one comes in groups of words. */
 export const MOST_BEATS = 12;
@@ -117,7 +153,14 @@ const WALL = 6400 * 4200;
 
 /* -------------------------------------------------------------------- lines */
 
-type Extras = { before: number; after: number; pad: number };
+type Extras = {
+  before: number;
+  after: number;
+  pad: number;
+  /** The same where no space stands between the plate and its neighbour. */
+  lead: number;
+  trail: number;
+};
 
 /** Width of the words `from` to `to` set as one line, in ems, with the room a plate needs. */
 const lineWidth = (
@@ -134,12 +177,15 @@ const lineWidth = (
     if (!word) continue;
     if (i > from) {
       w += space;
-      if (word.key && !prev?.key) w += extras.before;
-      if (!word.key && prev?.key) w += extras.after;
+      if (word.key && !word.lead && !prev?.key) w += extras.before;
+      if (!word.key && prev?.key && !prev.trail) w += extras.after;
     }
+    if (word.lead) w += extras.lead;
+    if (word.trail) w += extras.trail;
     w += widths[i] ?? 0;
   }
-  if (words[to - 1]?.key) w += extras.pad;
+  const last = words[to - 1];
+  if (last?.key && !last.trail) w += extras.pad;
   return w;
 };
 
@@ -394,10 +440,17 @@ export const arrange = (input: {
   const em = (text: string) => ruler(text, 100, TRACKING) / 100;
   const widths = words.map((w) => em(w.text));
   const space = em("n n") - em("nn");
+  const [before, after] = [
+    AIR + aside(lift) + PLATE.pad,
+    AIR + aside(lift) * 0.45 + PLATE.pad,
+  ];
   const extras: Extras = {
-    before: Math.max(0, AIR + aside(lift) + PLATE.pad - space),
-    after: Math.max(0, AIR + aside(lift) * 0.45 + PLATE.pad - space),
+    before: Math.max(0, before - space),
+    after: Math.max(0, after - space),
     pad: PLATE.pad,
+    // A bracket or a full stop belongs to the phrase, so it stands a little closer than a word would.
+    lead: before - AIR * 0.4,
+    trail: after - AIR * 0.4,
   };
   const keyAir = { top: above(lift) * 0.8, bottom: 0.03 };
 
@@ -426,11 +479,6 @@ export const arrange = (input: {
     pad: 22 * u,
     gap: 34 * u,
     end: 58 * u,
-  };
-  const set = {
-    main: { line: 1.14, tracking: -0.035 },
-    second: { line: 1.24, tracking: -0.025 },
-    quiet: { line: 1.42, tracking: -0.01 },
   };
   const [name, role, company, source] = [
     input.name,
@@ -463,9 +511,9 @@ export const arrange = (input: {
       return {
         ...row,
         size: px,
-        line: px * set[row.kind].line,
-        tracking: set[row.kind].tracking,
-        w: ruler(row.text, px, set[row.kind].tracking),
+        line: px * WHO[row.kind].line,
+        tracking: WHO[row.kind].tracking,
+        w: ruler(row.text, px, WHO[row.kind].tracking),
       };
     });
     const text = Math.max(0, ...rows.map((r) => r.w));
@@ -507,10 +555,16 @@ export const arrange = (input: {
     const plates: PlateBox[] = [];
     let y = 0;
     let keyCount = 0;
-    let n = 0;
     const ends = [...starts.slice(1), words.length];
     starts.forEach((from, row) => {
-      const own = words.slice(from, ends[row]);
+      const own = words.slice(from, ends[row]).flatMap((word, k) =>
+        piecesOf(word).map((piece, p) => ({
+          ...piece,
+          n: from + k,
+          // Nothing but the plate comes between a word and its full stop.
+          close: p > 0,
+        })),
+      );
       const hasKey = own.some((w) => w.key);
       if (hasKey) y += px(keyAir.top);
       const pieces: Piece[] = [];
@@ -523,8 +577,11 @@ export const arrange = (input: {
         while (j < own.length && (own[j]?.key ?? false) === key) j++;
         const run = own.slice(i, j);
         if (i > 0) {
-          const more = key ? px(extras.before) : px(extras.after);
-          x += gap + more;
+          const close = own[i]?.close;
+          const more = close
+            ? px(key ? extras.lead : extras.trail)
+            : px(key ? extras.before : extras.after);
+          x += close ? more : gap + more;
           slack += more;
         }
         const text = run.map((w) => w.text).join(" ");
@@ -540,7 +597,7 @@ export const arrange = (input: {
               .join(" ");
             return {
               text: w.text,
-              n: n + i + k,
+              n: w.n,
               x: k ? at(`${lead} `) : 0,
               w: at(w.text),
             };
@@ -588,7 +645,6 @@ export const arrange = (input: {
         i = j;
       }
       lines.push({ y, pieces });
-      n += own.length;
       y += px(LEADING) + (hasKey ? px(keyAir.bottom) : 0);
     });
     // Nobody named: no plate, and the camera has the sentence alone.
@@ -813,7 +869,7 @@ export const arrange = (input: {
       clock += takes + (backs[row] ?? 0);
       for (const piece of line.pieces)
         for (const w of piece.words)
-          when[w.n] =
+          when[w.n] ??=
             from +
             (takes * (piece.x - piece.slack + w.x)) / Math.max(1, length);
       return {

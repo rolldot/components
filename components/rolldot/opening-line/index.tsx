@@ -2,6 +2,7 @@
 
 import {
   type CSSProperties,
+  type ReactNode,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -13,6 +14,7 @@ import {
   useSceneConfig,
   useSceneFrame,
 } from "@/lib/rolldot/frame-rate";
+import { letterJoins } from "@/lib/rolldot/letter-joins";
 import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import {
   monoStack,
@@ -81,6 +83,8 @@ const CUE = {
   dropped: 3.1,
   /** After that it keeps reaching down the wall, slower and slower, past the end of the scene. */
   reach: [2.7, 6.2] as const,
+  /** The last row is lit and the camera is back: the whole statement is in the picture. From here on it only drifts, so there is time to read. */
+  stands: 3.1,
 };
 
 /** The way of the camera between two shots that Camera Move takes when it leaves at full pace and arrives slowly. */
@@ -110,6 +114,12 @@ const LEAD = [-0.3, 0.33] as const;
 const BACK = 1.5;
 /** Where the end of the bar stands in that picture, counted like LEAD. */
 const END = 0.35;
+/** How the camera stands to the wall when it shows the whole statement, in degrees. */
+const STAND = { turn: -13, tilt: 14, roll: 1 };
+/** At least this share of the picture stays free on each side of the whole statement. */
+const MARGIN = 0.07;
+/** How much further back the camera drifts from there until the scene ends. */
+const DRIFT = 1.03;
 
 type Ruler = (text: string) => number;
 
@@ -149,27 +159,94 @@ type Layout = {
 
 const bare = (s: string) => s.toLowerCase().replace(/[.,!?;:]+$/, "");
 
-/** The evenest way to set these words in `count` rows. */
-const breakInto = (widths: number[], count: number): number[] => {
-  let best: number[] = [];
-  let least = Number.POSITIVE_INFINITY;
-  const go = (from: number, left: number, cuts: number[], worst: number) => {
-    if (left === 1) {
-      const w = widths.slice(from).reduce((a, b) => a + b + SPACE, 0) - SPACE;
-      const most = Math.max(worst, w);
-      if (most < least) {
-        least = most;
-        best = cuts;
-      }
-      return;
-    }
+/**
+ * How wide the picture has to be, and where its middle has to lie, so that all `points` of the wall are in it with
+ * `MARGIN` free on the left and right. The camera stands at an angle: what is nearer to it reaches further out.
+ * The same sums as Camera Move.
+ */
+const stepBack = (
+  points: readonly (readonly [number, number])[],
+  size: readonly [number, number],
+  aspect: number,
+  least: number,
+  height: number,
+) => {
+  const unit = Math.sqrt(size[0] * size[1]) / 1265;
+  const half = Math.sqrt(0.12764 / aspect);
+  const [turn, tilt, roll] = [STAND.turn, STAND.tilt, STAND.roll].map(
+    (v) => (v * Math.PI) / 180,
+  ) as [number, number, number];
+  const [st, ct, se, ce] = [
+    Math.sin(turn),
+    Math.cos(turn),
+    Math.sin(tilt),
+    Math.cos(tilt),
+  ];
+  const xs = points.map((p) => p[0]);
+  let x = (Math.min(...xs) + Math.max(...xs)) / 2;
+  let wide = least;
+  for (let round = 0; round < 12; round++) {
+    const d = wide / unit / (2 * half * aspect);
+    const seen = points.map((p) => {
+      const [px, py] = [(p[0] - x) / unit, (height - p[1]) / unit];
+      // Right and up of the camera, then its roll, then what is further away gets smaller.
+      const [right, up] = [px * ct, px * st * se + py * ce];
+      const away = d - px * st * ce + py * se;
+      return (
+        (right * Math.cos(roll) + up * Math.sin(roll)) / (away * half * aspect)
+      );
+    });
+    const [from, to] = [Math.min(...seen), Math.max(...seen)];
+    x += (((from + to) / 2) * wide) / 2 / ct;
+    wide = Math.max(least, (wide * (to - from)) / 2 / (1 - 2 * MARGIN));
+  }
+  return { x, wide };
+};
+
+/**
+ * The best way to set these words in `count` rows: the longest row as short as it can be, then no single word on a row
+ * in the middle if there is a way around it, then the most even rows. `lead` is how much longer than that the longest
+ * row may get so that the first one holds as much as it can: the light runs along the first row, and a single short
+ * word gives it no way.
+ */
+const breakInto = (widths: number[], count: number, lead = 0): number[] => {
+  let limit = Number.POSITIVE_INFINITY;
+  /** Every way in which no row is longer than `limit`. */
+  const each = (
+    take: (cuts: number[], rows: number[]) => void,
+    from = 0,
+    left = Math.min(count, widths.length),
+    cuts: number[] = [],
+    rows: number[] = [],
+  ) => {
     let w = -SPACE;
     for (let i = from; i <= widths.length - left; i++) {
       w += (widths[i] ?? 0) + SPACE;
-      go(i + 1, left - 1, [...cuts, i + 1], Math.max(worst, w));
+      if (w > limit) return;
+      if (left > 1) each(take, i + 1, left - 1, [...cuts, i + 1], [...rows, w]);
+      else if (i === widths.length - 1) take(cuts, [...rows, w]);
     }
   };
-  go(0, Math.min(count, widths.length), [], 0);
+  each((_, rows) => {
+    limit = Math.min(limit, Math.max(...rows));
+  });
+  limit *= 1 + lead;
+  let best: number[] = [];
+  let least: number[] = [];
+  each((cuts, rows) => {
+    // What counts first stands first.
+    const cost = [
+      lead > 0 ? -(cuts[0] ?? 0) : 0,
+      Math.max(...rows),
+      cuts.filter((cut, k) => k > 0 && cut - (cuts[k - 1] ?? 0) === 1).length,
+      rows.reduce((sum, row) => sum + row * row, 0),
+    ];
+    const i = cost.findIndex((value, k) => value !== least[k]);
+    if (i >= 0 && (cost[i] ?? 0) < (least[i] ?? Number.POSITIVE_INFINITY)) {
+      best = cuts;
+      least = cost;
+    }
+  });
   return best;
 };
 
@@ -182,12 +259,13 @@ const arrange = ({
 }: {
   lines: readonly string[];
   highlight: string;
-  kicker: boolean;
+  kicker: string;
   ruler: Ruler;
   aspect: number;
 }): Layout => {
   // Rows no longer than this, so the letters stay large in the picture. A square or upright one needs shorter rows.
-  const most = aspect >= 1.5 ? 2400 : aspect >= 0.9 ? 1280 : 660;
+  const narrow = aspect < 1.5;
+  const most = !narrow ? 2400 : aspect >= 0.9 ? 1280 : 660;
   const phrase = highlight.trim().split(/\s+/).filter(Boolean).map(bare);
   let marked = false;
   const rows: Row[] = [];
@@ -208,7 +286,11 @@ const arrange = ({
       const whole = widths.reduce((a, b) => a + b + SPACE, 0) - SPACE;
       const cuts = [
         0,
-        ...breakInto(widths, Math.max(1, Math.ceil(whole / most))),
+        ...breakInto(
+          widths,
+          Math.max(1, Math.ceil(whole / most)),
+          narrow && rows.length === 0 ? 0.12 : 0,
+        ),
         parts.length,
       ];
       cuts.slice(1).forEach((end, c) => {
@@ -259,6 +341,27 @@ const arrange = ({
   const y0 = Math.round((size[1] - h) / 2 - tall * 0.08);
   const bar = { x: x0 - OVER, y: y0 - above, w: w + OVER * 2 };
   const firsts = rows.filter((row) => row.first).length;
+  // The statement stands a little below the middle, and the lamp no lower than a quarter from the top.
+  const height = Math.max(y0 + h / 2 - tall * 0.02, bar.y + tall * 0.235);
+  const stand = stepBack(
+    [
+      ...rows.flatMap((row) =>
+        [0, row.w].flatMap((x) =>
+          [0.2, 0.9].map((y) => [x0 + x, y0 + row.y + y * ROW] as const),
+        ),
+      ),
+      // The small line above, in a typeface whose letters are all 0.61 em wide.
+      ...(label
+        ? [0, [...kicker].length * label * 0.61].map(
+            (x) => [x0 + 4 + x, y0 - label] as const,
+          )
+        : []),
+    ],
+    size,
+    aspect,
+    all,
+    height,
+  );
   // The camera ends with its focus and its own lamp drawn towards the accent word.
   const mark = rows.flatMap((row) =>
     row.words.filter((word) => word.hot).map((word) => ({ row, word })),
@@ -299,17 +402,13 @@ const arrange = ({
     ],
     first: above + firsts * ROW,
     last: above + h,
-    wide: [close, all],
+    wide: [close, stand.wide],
     label,
     tall,
     aim: [
       [bar.x - LEAD[0] * widen(CUE.on) * close - START * travel, along],
       [bar.x + bar.w - END * BACK * close, along],
-      // The statement stands a little below the middle, and the lamp no lower than a quarter from the top.
-      [
-        x0 + w / 2 - all * 0.012,
-        Math.max(y0 + h / 2 - tall * 0.02, bar.y + tall * 0.235),
-      ],
+      [stand.x, height],
     ],
   };
 };
@@ -537,8 +636,12 @@ const maskOf = (light: Light, layout: Layout, top: number, tall: number) => {
 
 /* ------------------------------------------------------------------- pieces */
 
+/** Sets a word: its letters with the hairlines between them closed. */
+type Setter = (text: string) => ReactNode;
+
 const Statement = ({
   layout,
+  set,
   kicker,
   ink,
   hot,
@@ -546,6 +649,7 @@ const Statement = ({
   mono,
 }: {
   layout: Layout;
+  set: Setter;
   kicker: string;
   ink: string;
   hot: string;
@@ -573,7 +677,7 @@ const Statement = ({
           key={`${row.y}-${word.x}`}
           style={at(word.x, row.y, { color: word.hot ? hot : ink })}
         >
-          {word.text}
+          {set(word.text)}
         </span>
       )),
     )}
@@ -589,10 +693,12 @@ const Statement = ({
  */
 const Shadows = ({
   layout,
+  set,
   light,
   look,
 }: {
   layout: Layout;
+  set: Setter;
   light: Light;
   look: Look;
 }) => {
@@ -624,7 +730,7 @@ const Shadows = ({
                     transform: `translateX(${((middle - from) * FAR).toFixed(2)}px) scaleY(${1 + FAR})`,
                   })}
                 >
-                  {word.text}
+                  {set(word.text)}
                 </span>
               );
             })}
@@ -637,6 +743,7 @@ const Shadows = ({
 
 const Wall = ({
   layout,
+  set,
   light,
   look,
   kicker,
@@ -645,6 +752,7 @@ const Wall = ({
   mono,
 }: {
   layout: Layout;
+  set: Setter;
   light: Light;
   look: Look;
   kicker: string;
@@ -669,6 +777,7 @@ const Wall = ({
       <div style={at(x0, y0, type)}>
         <Statement
           layout={layout}
+          set={set}
           kicker={kicker}
           ink={look.dim}
           hot={look.dim}
@@ -699,11 +808,12 @@ const Wall = ({
           }}
         />
         <div style={at(0, -top, type)}>
-          <Shadows layout={layout} light={light} look={look} />
+          <Shadows layout={layout} set={set} light={light} look={look} />
         </div>
         <div style={at(x0, y0 - top, type)}>
           <Statement
             layout={layout}
+            set={set}
             kicker={kicker}
             ink={look.ink}
             hot={accent}
@@ -772,13 +882,19 @@ export function OpeningLine({
   const aspect = width / height;
   // biome-ignore lint/correctness/useExhaustiveDependencies: key stands for the list
   const layout = useMemo(
+    () => (ruler ? arrange({ lines, highlight, kicker, ruler, aspect }) : null),
+    [ruler, key, kicker, aspect],
+  );
+  // Measured again with every new ruler: that is when the typeface has arrived.
+  const set = useMemo(
     () =>
       ruler
-        ? arrange({ lines, highlight, kicker: Boolean(kicker), ruler, aspect })
+        ? letterJoins({ family, weight: fontWeight, tracking: TRACKING })
         : null,
-    [ruler, key, Boolean(kicker), aspect],
+    [ruler, family, fontWeight],
   );
-  if (!layout) return <AbsoluteFill style={{ background: look.room }} />;
+  if (!layout || !set)
+    return <AbsoluteFill style={{ background: look.room }} />;
 
   const t = (Math.max(0, frame - delay) * speed) / SCENE_FPS;
   const light = lightAt(t, layout);
@@ -797,6 +913,15 @@ export function OpeningLine({
     sharp: 0.74,
     blur: 0.6,
     light: look.light,
+  };
+  // The whole statement in the picture. It stays at an angle.
+  const whole: Omit<Shot, "at"> = {
+    ...view(2),
+    ...STAND,
+    wide: layout.wide[1],
+    light: look.light,
+    sharp: 0.82,
+    blur: 0.85,
   };
   const type: CSSProperties = {
     fontFamily: family,
@@ -831,22 +956,19 @@ export function OpeningLine({
             tilt: 16,
             roll: 1.3,
           },
-          // … and stands back until the whole statement is in the picture. It stays at an angle.
+          // … and stands back until the whole statement is in the picture. It is there as soon as the last row is
+          // lit, and that leaves time to read.
+          { ...whole, at: when(CUE.stands) },
           {
-            ...view(2),
-            wide: layout.wide[1],
-            light: look.light,
+            ...whole,
+            wide: layout.wide[1] * DRIFT,
             at: when(OPENING_LINE_SECONDS),
-            turn: -13,
-            tilt: 14,
-            roll: 1,
-            sharp: 0.82,
-            blur: 0.85,
           },
         ]}
       >
         <Wall
           layout={layout}
+          set={set}
           light={light}
           look={look}
           kicker={kicker}
