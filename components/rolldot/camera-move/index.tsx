@@ -726,7 +726,7 @@ const createStage = (canvas: OffscreenCanvas) => {
   });
   if (!gl || !gl.getExtension("EXT_color_buffer_float"))
     throw new Error(
-      'Camera Move needs WebGL 2. Render with --gl=angle, or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts.',
+      'Camera Move needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts.',
     );
   gl.getExtension("OES_texture_float_linear");
   const precise = gl.getExtension("EXT_float_blend") !== null;
