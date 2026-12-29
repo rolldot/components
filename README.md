@@ -214,7 +214,7 @@ The [MCP guide](https://rolldot.dev/docs/getting-started/mcp-server) covers Curs
 
 ## Feedback
 
-Open an issue with the component name, your Remotion version and what happened. This repository is generated from the Rolldot website, so a pull request can't be merged here directly. We apply accepted changes at the source.
+Something broken? Open an [issue](https://github.com/rolldot/rolldot/issues) with the component name, your Remotion version and what happened. For questions and ideas, use the [discussions](https://github.com/rolldot/rolldot/discussions). This repository is generated from the Rolldot website, so a pull request can't be merged here directly. We apply accepted changes at the source.
 
 ## License
 
