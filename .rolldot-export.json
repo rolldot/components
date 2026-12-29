@@ -67,6 +67,8 @@
   "components/rolldot/team-cursors/timeline.ts": "69af978fe02a6cc6714c3fc5913d59bbc497d6f913f5686e5b037e52b5f37e92",
   "components/rolldot/opening-line/index.tsx": "b438144f397bd915363316b5de81fdedac6ee597f04efacae860466364322c86",
   "components/rolldot/opening-line/statement.ts": "946527cfb14c34ac13dcac93716db946aff24b7e7cc8a09e6f3f05eb7b1f46e9",
+  "components/rolldot/metric-tape/index.tsx": "698de0af27107f59310641fb57a985c5aae087ff276444a7e37627f5b43ef22d",
+  "components/rolldot/metric-tape/scale.ts": "f59e0249e405da02e5ef63e2594227d02a5875a6715c500003a5cd7fe6429b99",
   "components/rolldot/action-focus/index.tsx": "436cbc31d14c2127820633b155c3cf39cc766e4c0f282164594295c0d5b86133",
   "components/rolldot/action-focus/timeline.ts": "34f4b41b7b1bd75ffa5b9668432be8a107179065095f521b1d03f0323a7ec549",
   "components/rolldot/adaptive-plan/index.tsx": "9a14abeaf2051a1dd23167e7d1ade0912073a0a86bd67b4ea8722d608940ae36",
@@ -177,5 +179,5 @@
   ".gitignore": "e41e47a1d749ffd139d9fc2cd7ae2f40454d162c8378778c7e326586869363d7",
   "package.json": "dbe0005e61a928668b5de7dfe95aa2eb896616cbcc2372da37ea585837188afe",
   "tsconfig.json": "f50859ddc2b3e96de9909be978721ffd9979c926728bff056b9f1cf67ae21998",
-  "README.md": "9c9e392a4cfa82a1b6945401bb52b128a3074cfd74997f1344fc3e1316e259d3"
+  "README.md": "001c23d49d38b9a2c1b19669fe9c57a6e460090a559bc22636a540f4250a94c2"
 }
