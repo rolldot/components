@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   AbsoluteFill,
   Img,
@@ -119,11 +119,16 @@ const usePictures = (sources: readonly (string | undefined)[]) => {
   const { isRendering } = useRemotionEnvironment();
   const key = JSON.stringify(sources.map((src) => src || null));
   const [found, setFound] = useState<Found | null>(null);
+  const waiting = useRef<number | null>(null);
+  const release = useCallback(() => {
+    if (waiting.current !== null) continueRender(waiting.current);
+    waiting.current = null;
+  }, [continueRender]);
   useLayoutEffect(() => {
     const list = JSON.parse(key) as (string | null)[];
     if (!list.some(Boolean)) return;
     let live = true;
-    const handle = delayRender("Screenshot Walk is reading its pictures");
+    waiting.current ??= delayRender("Screenshot Walk is reading its pictures");
     const read = (src: string | null) =>
       new Promise<Size>((done) => {
         if (!src) return done(undefined);
@@ -147,13 +152,16 @@ const usePictures = (sources: readonly (string | undefined)[]) => {
           ),
         );
       setFound({ key, sizes });
-      continueRender(handle);
     });
     return () => {
       live = false;
-      continueRender(handle);
+      release();
     };
-  }, [key, isRendering, delayRender, continueRender, cancelRender]);
+  }, [key, isRendering, delayRender, release, cancelRender]);
+  // The render goes on once the scene with the pictures is in place. Any earlier, and it takes an empty frame.
+  useLayoutEffect(() => {
+    if (found?.key === key) release();
+  }, [found, key, release]);
   if (!sources.some(Boolean)) return sources.map(() => undefined) as Size[];
   return found?.key === key ? found.sizes : null;
 };

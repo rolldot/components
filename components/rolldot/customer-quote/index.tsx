@@ -2,6 +2,7 @@
 
 import {
   type CSSProperties,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -268,19 +269,18 @@ const usePicture = (src: string | undefined) => {
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const { isRendering } = useRemotionEnvironment();
   const [found, setFound] = useState<{ src: string; ok: boolean } | null>(null);
+  const waiting = useRef<number | null>(null);
+  const done = useCallback(() => {
+    if (waiting.current !== null) continueRender(waiting.current);
+    waiting.current = null;
+  }, [continueRender]);
   useLayoutEffect(() => {
     if (!src) return;
     let live = true;
-    let open = true;
-    const handle = delayRender(`Customer Quote is reading ${src}`);
-    const done = () => {
-      if (open) continueRender(handle);
-      open = false;
-    };
+    waiting.current ??= delayRender(`Customer Quote is reading ${src}`);
     const probe = new Image();
     probe.onload = () => {
       if (live) setFound({ src, ok: probe.naturalWidth > 0 });
-      done();
     };
     probe.onerror = () => {
       if (isRendering)
@@ -290,14 +290,17 @@ const usePicture = (src: string | undefined) => {
           ),
         );
       if (live) setFound({ src, ok: false });
-      done();
     };
     probe.src = src;
     return () => {
       live = false;
       done();
     };
-  }, [src, isRendering, delayRender, continueRender, cancelRender]);
+  }, [src, isRendering, delayRender, done, cancelRender]);
+  // The render goes on once the scene with the picture is in place. Any earlier, and it takes an empty frame.
+  useLayoutEffect(() => {
+    if (found?.src === src) done();
+  }, [found, src, done]);
   return src && found?.src === src ? found : null;
 };
 

@@ -1,6 +1,12 @@
 "use client";
 
-import { type CSSProperties, useLayoutEffect, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AbsoluteFill,
   Img,
@@ -101,10 +107,15 @@ const usePicture = (src: string | undefined) => {
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const { isRendering } = useRemotionEnvironment();
   const [found, setFound] = useState<Found | null>(null);
+  const waiting = useRef<number | null>(null);
+  const release = useCallback(() => {
+    if (waiting.current !== null) continueRender(waiting.current);
+    waiting.current = null;
+  }, [continueRender]);
   useLayoutEffect(() => {
     if (!src) return;
     let live = true;
-    const handle = delayRender(`Screenshot Move is reading ${src}`);
+    waiting.current ??= delayRender(`Screenshot Move is reading ${src}`);
     const probe = new Image();
     probe.onload = () => {
       if (live)
@@ -115,7 +126,6 @@ const usePicture = (src: string | undefined) => {
               ? [probe.naturalWidth, probe.naturalHeight]
               : UNKNOWN,
         });
-      continueRender(handle);
     };
     probe.onerror = () => {
       if (!live) return;
@@ -126,14 +136,17 @@ const usePicture = (src: string | undefined) => {
           ),
         );
       setFound({ src, size: null });
-      continueRender(handle);
     };
     probe.src = src;
     return () => {
       live = false;
-      continueRender(handle);
+      release();
     };
-  }, [src, isRendering, delayRender, continueRender, cancelRender]);
+  }, [src, isRendering, delayRender, release, cancelRender]);
+  // The render goes on once the scene with the picture is in place. Any earlier, and it takes an empty frame.
+  useLayoutEffect(() => {
+    if (found?.src === src) release();
+  }, [found, src, release]);
   return src && found?.src === src ? found : null;
 };
 

@@ -2,10 +2,12 @@
 
 import {
   type CSSProperties,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -412,15 +414,16 @@ const useMarks = ({
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const { isRendering } = useRemotionEnvironment();
   const [found, setFound] = useState<Found | null>(null);
+  const waiting = useRef<number | null>(null);
+  const release = useCallback(() => {
+    if (waiting.current !== null) continueRender(waiting.current);
+    waiting.current = null;
+  }, [continueRender]);
   const key = JSON.stringify([logos, more, line, family, weight]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: key stands for the lists
   useLayoutEffect(() => {
     let live = true;
-    let held: number | null = delayRender("Logo Board is reading its logos");
-    const release = () => {
-      if (held !== null) continueRender(held);
-      held = null;
-    };
+    waiting.current ??= delayRender("Logo Board is reading its logos");
     const sleep = (ms: number) => new Promise((next) => setTimeout(next, ms));
     const work = async () => {
       const read = await Promise.all(
@@ -474,8 +477,7 @@ const useMarks = ({
         if (!live) return;
         const late = Date.now() - start;
         if (weights.every((w) => has(family, w))) {
-          setFound(build());
-          return release();
+          return setFound(build());
         }
         if (isRendering && late > 20_000)
           return cancelRender(
@@ -487,7 +489,6 @@ const useMarks = ({
         if (!isRendering && late > 1500 && !shown) {
           shown = true;
           setFound(build());
-          release();
         }
         await sleep(shown ? 500 : 40);
       }
@@ -497,7 +498,11 @@ const useMarks = ({
       live = false;
       release();
     };
-  }, [key, isRendering, delayRender, continueRender, cancelRender]);
+  }, [key, isRendering, delayRender, release, cancelRender]);
+  // The render goes on once the scene with the logos is in place. Any earlier, and it takes an empty frame.
+  useLayoutEffect(() => {
+    if (found?.key === key) release();
+  }, [found, key, release]);
   return found?.key === key ? found : null;
 };
 
