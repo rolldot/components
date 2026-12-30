@@ -6,7 +6,7 @@
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-161616?style=flat-square"></a>
   <a href="https://rolldot.dev/docs/getting-started/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-161616?style=flat-square"></a>
   <a href="https://www.remotion.dev"><img alt="Remotion 4" src="https://img.shields.io/badge/Remotion-4-161616?style=flat-square"></a>
-  <a href="#components"><img alt="87 components" src="https://img.shields.io/badge/components-87-FF5834?style=flat-square"></a>
+  <a href="#components"><img alt="89 components" src="https://img.shields.io/badge/components-89-FF5834?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
   <a href="#free-remotion-templates"><b>Templates</b></a>
 </p>
 
-Rolldot is a free library of 87 [Remotion](https://www.remotion.dev) components for launch films, product demos and release videos in React: camera moves over your own interface, terminal runs, dashboards, phone mockups, transitions and closing logos. You add the source to your project with the shadcn CLI and change it there. Everything here is MIT licensed.
+Rolldot is a free library of 89 [Remotion](https://www.remotion.dev) components for launch films, product demos and release videos in React: camera moves over your own interface, terminal runs, dashboards, phone mockups, transitions and closing logos. You add the source to your project with the shadcn CLI and change it there. Everything here is MIT licensed.
 
 Rather start from a finished film? The website has 9 [Remotion video templates](https://rolldot.dev/templates) you can edit in the browser and export as MP4 or as a React project.
 
@@ -169,6 +169,8 @@ The [MCP guide](https://rolldot.dev/docs/getting-started/mcp-server) covers Curs
 | [Route Map](https://rolldot.dev/docs/camera/route-map) | An animated travel map: a cord runs from stop to stop, and every place gets its name and the distance. It needs no map service and no API key. | `@rolldot/route-map` |
 | [Film Strip](https://rolldot.dev/docs/camera/film-strip) | An animated timeline for roadmaps and milestones, shown as a strip of film on a light table. A flash exposes each step behind you, today is taped in as a color picture, and what comes next is still blank. | `@rolldot/film-strip` |
 | [Chart Race](https://rolldot.dev/docs/camera/chart-race) | A bar chart race from your own data, as a video: strips of felt roll out and climb over each other. Bar length, scale and figure match in every frame. | `@rolldot/chart-race` |
+| [Balloon Chat](https://rolldot.dev/docs/camera/balloon-chat) | A chat animation in which every message is a foil balloon that somebody blows up. After a pause, the last one is filled in a single breath, in your color. | `@rolldot/balloon-chat` |
+| [Toast Notification](https://rolldot.dev/docs/camera/toast-notification) | A notification animation in which your messages pop out of a toaster. The one that matters jumps last and highest, and the film ends on it. | `@rolldot/toast-notification` |
 
 ### Transitions
 
