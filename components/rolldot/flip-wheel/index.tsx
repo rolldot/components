@@ -40,7 +40,7 @@ export type { FlipWheelEntry } from "./history";
 export { flipWheelSeconds } from "./wheel";
 
 export type FlipWheelProps = {
-  /** The figure the wheel stops at, one to about seven signs: a version, a date, a number. From 10,000 on a plain number gets commas. */
+  /** The figure the wheel stops at, one to about seven characters: a version, a date, a number. From 10,000 on a plain number gets commas. */
   value?: string | number;
   /** What the leaves said before, the oldest first. Without it the wheel counts up to `value`, and before a word like "LIVE" the leaves stay blank. */
   history?: readonly (string | FlipWheelEntry)[];
