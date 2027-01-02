@@ -338,11 +338,11 @@
   ".github/assets/showcase/smartphone-mockup.webp": "53e854cdf02e70476c22c711db5584784f9241796dfab7bd6c5c404a17d359f1",
   ".github/assets/showcase/dot-wall.webp": "11e7799dc8f6e59aeaf04f6396f69272f59d821abcb7156caea47a5d56c2db3a",
   ".github/assets/banner.png": "5e00b0a03f7eb1d1f2173fd5cf7ec4b19eeb39d63ee21be170b11b133ba85f81",
-  "skills/remotion-product-video/SKILL.md": "1b9ebf1e947069aefb4fd8010947651eacb7a705c21cc412a8d21948d3d91868",
+  "skills/remotion-product-video/SKILL.md": "646f6fe47853cafc25284ef8c9a84a6120bd6c09277d48f608634dbe38c3f446",
   ".claude-plugin/marketplace.json": "8f4e6af436d9d3cff8aae52759c8e82bd8f43e4c119362cc20b13f6fd3c5dd66",
   "LICENSE": "157773886394022998316e1b8b0ff9344687f795fcf202a61c0dbb7eaa85a785",
   ".gitignore": "e41e47a1d749ffd139d9fc2cd7ae2f40454d162c8378778c7e326586869363d7",
   "package.json": "eabad1a343f328b336c8b56c02be5c903e185217ef387cc2fdea2080fb9685af",
   "tsconfig.json": "f50859ddc2b3e96de9909be978721ffd9979c926728bff056b9f1cf67ae21998",
-  "README.md": "cb5c755858e9a3811857f08c84b8e05bd0f90ac33b4fb5c58f2b1b0368e8c66e"
+  "README.md": "a9137785d29127692ded885e2247d9cece298bc11c4ce297eb3e7a15cc7c2484"
 }

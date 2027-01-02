@@ -163,13 +163,13 @@ Your video is `out/design-demo.mp4`. Run `npm run dev` to open Remotion Studio a
 npx shadcn@latest add @rolldot/camera-move
 ```
 
-**In a project you already have.** With a `components.json` and an `@/` import alias in place, connect the registry once. Then add components the same way.
+**In a Remotion project you already have.** One command adds a component as one file, without any setup. You need Remotion 4.0.547 or later.
 
 ```bash
-npx shadcn@latest registry add "@rolldot=https://rolldot.dev/r/{name}.json"
+npx remotion elements use https://rolldot.dev/docs/camera/camera-move
 ```
 
-If one of the two is missing, the [installation guide](https://rolldot.dev/docs/getting-started/installation) shows how to set it up. You can also copy a folder from `components/rolldot` by hand, together with every file it imports from `components/rolldot` and `lib/rolldot`.
+**In a project with shadcn.** Rolldot is in the shadcn directory, so `npx shadcn@latest add @rolldot/camera-move` works right away. It needs a `components.json` and an `@/` import alias. If one of the two is missing, the [installation guide](https://rolldot.dev/docs/getting-started/installation#set-up-shadcn) shows how to set it up. You can also copy a folder from `components/rolldot` by hand, together with every file it imports from `components/rolldot` and `lib/rolldot`.
 
 A component is ordinary React. This is a complete video:
 

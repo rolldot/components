@@ -49,7 +49,7 @@ Product name, the one action to show, exact on-screen text, accent color, length
 
 1. **Choose** from https://rolldot.dev/llms-components.txt. One table: what each looks like, when to avoid it, its length. Skip `llms-full.txt`, it is over 300 KB.
 2. **Read** `https://rolldot.dev/docs/<section>/<name>.md` for each one you chose. Take props from there, never from memory. The exported `...Props` type in the installed file lists every one.
-3. **Connect** the `@/` alias and the `@rolldot` registry as in https://rolldot.dev/docs/getting-started/installation.md. New project: `npx create-video@latest --yes --blank --no-tailwind <dir>`.
+3. **Set up** the `@/` alias and a `components.json` as in https://rolldot.dev/docs/getting-started/installation.md, unless the project has both. `@rolldot` itself needs no setup. New project: `npx create-video@latest --yes --blank --no-tailwind <dir>`.
 4. **Install** all of them at once: `npx shadcn@latest add @rolldot/product-window @rolldot/motion-cursor --yes`. If a page has "Set up rendering", copy its `Config.setChromiumOpenGlRenderer("angle")` line into `remotion.config.ts`. Such a scene needs a graphics card. On a server or in a cloud sandbox, choose components without that section: there it takes minutes per picture, fails or stays blank.
 5. **Plan the time**, then write the composition.
 6. **Look at stills**, fix, render: `npx remotion render <id> out/video.mp4`
