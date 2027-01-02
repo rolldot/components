@@ -130,6 +130,8 @@ const smooth = (k: number) => k * k * (3 - 2 * k);
 const PAD = 4;
 /** The most pixels your interface may have on the graphics card: in a render or a paused preview, and while the preview plays. With more, a large interface would not hold 60 pictures a second. */
 const DETAIL = { still: 6.4e7, playing: 1.2e7 };
+/** The most texture pixels across one pixel of a floating part while the preview plays, unless the picture shows it larger. With more, the browser draws every letter of your interface so large that it takes longer than a picture lasts. */
+const PART = 3.2;
 /** Those textures grow in blocks, so an element that grows does not need a new one every frame. */
 const BLOCK = 64;
 const up = (x: number, step: number) => Math.ceil(x / step) * step;
@@ -931,6 +933,7 @@ const createStage = (canvas: OffscreenCanvas) => {
       Math.min(wanted, Math.sqrt(scene.detail / (sw * sh))),
       step,
     );
+    const { eye, forward } = film.camera(scene.t);
     const plates = layers.map((layer, i) => {
       const [ox, oy] = layer.from.map(
         (v) => Math.floor((v - PAD) / step) * step,
@@ -940,24 +943,31 @@ const createStage = (canvas: OffscreenCanvas) => {
         up(dx + layer.w + PAD, up(BLOCK, step)),
         up(dy + layer.h + PAD, up(BLOCK, step)),
       ];
-      const tex = upload(
-        `layer ${i}`,
-        image,
-        ox,
-        oy,
-        rw,
-        rh,
-        Math.min(wanted * 1.25, Math.sqrt(3.2e7 / (rw * rh))),
-        step,
-      );
       const [x, y] = film.place(layer.x, layer.y);
+      const [pw, ph, z] = [layer.w / unit, layer.h / unit, layer.z / unit];
+      let density = Math.min(wanted * 1.25, Math.sqrt(3.2e7 / (rw * rh)));
+      if (!scene.sure) {
+        // `wanted` is for the closest shot of the film, but this part may only float in a wider one. What counts is
+        // how large it is now, where it is nearest to the lens. In steps of two, or it would need a new texture every frame.
+        const near = Math.min(
+          ...[x, x + pw].flatMap((px) =>
+            [y, y - ph].map((py) => dot(minus([px, py, z], eye), forward)),
+          ),
+        );
+        const shown = (1.25 * H) / (2 * film.half * unit * Math.max(near, 1));
+        density = Math.min(
+          density,
+          PART * 2 ** Math.max(0, Math.ceil(Math.log2(shown / PART))),
+        );
+      }
+      const tex = upload(`layer ${i}`, image, ox, oy, rw, rh, density, step);
       return {
         ...layer,
         x,
         y,
-        w: layer.w / unit,
-        h: layer.h / unit,
-        z: layer.z / unit,
+        w: pw,
+        h: ph,
+        z,
         radius: layer.radius / unit,
         tex,
         uv: [dx / rw, dy / rh, layer.w / rw, layer.h / rh] as const,

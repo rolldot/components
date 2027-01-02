@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -11,6 +12,7 @@ import {
 import {
   AbsoluteFill,
   Internals,
+  useBufferState,
   useDelayRender,
   useRemotionEnvironment,
 } from "remotion";
@@ -232,6 +234,8 @@ const Wheel = ({
   const visit = useMemo(() => ({ t }), [t]);
   const [rested, setRested] = useState<typeof visit | null>(null);
   const [lost, setLost] = useState(0);
+  // Whether the first picture is on the screen yet.
+  const [seen, setSeen] = useState(false);
   // A laptop that wakes up may lose its picture now and then. Five times without a good stretch in between means it cannot hold it.
   const held = useRef({ canvas: -1, falls: 0, good: 0 });
   const list = JSON.stringify([
@@ -274,12 +278,6 @@ const Wheel = ({
     NAME,
   );
 
-  // Once the preview stands still there is time for the finished picture.
-  useEffect(() => {
-    if (isRendering) return;
-    const timer = setTimeout(() => setRested(visit), 250);
-    return () => clearTimeout(timer);
-  }, [visit, isRendering]);
   // Asked of the frame itself: the next one is quick again from its first drawing on.
   const paused = rested === visit;
 
@@ -315,6 +313,28 @@ const Wheel = ({
     [theme, accent, background],
   );
   const note = unset === undefined ? (refused ?? problem) : reasonOf(unset);
+
+  // Until then a muted player waits, so that nobody misses the beginning. With sound it runs on: after a wait
+  // Remotion starts the sound a tenth of a second ahead of the picture, and it stays there. Said before the paint,
+  // this would also hold up the request for the typeface, and the film would start later.
+  const { delayPlayback } = useBufferState();
+  const early = useContext(Internals.SequenceContext)?.premounting ?? false;
+  const { playerMuted } = useContext(Internals.MediaVolumeContext);
+  const holds = !isRendering && !seen && !note && !early && playerMuted;
+  useEffect(() => {
+    if (holds) return delayPlayback().unblock;
+    // Muting it later must not stop a film that has begun.
+    if (print) setSeen(true);
+  }, [holds, print, delayPlayback]);
+  const holding = useRef(holds);
+  holding.current = holds;
+
+  // Once the preview stands still there is time for the finished picture.
+  useEffect(() => {
+    if (isRendering || holds) return;
+    const timer = setTimeout(() => setRested(visit), 250);
+    return () => clearTimeout(timer);
+  }, [visit, holds, isRendering]);
 
   useEffect(
     () => () => {
@@ -411,6 +431,7 @@ const Wheel = ({
           cancelRender(new Error(`${NAME}: ${reasonOf(error)}`)),
         );
       release();
+      if (holding.current) return camera.through(() => setSeen(true));
     } catch (error) {
       // A canvas the graphics card has let go of never draws again. A new one does.
       const gone = film.current

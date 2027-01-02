@@ -272,44 +272,38 @@ const small: CSSProperties = {
   letterSpacing: `${NOTE.tracking}em`,
 };
 
-/** Hundreds of them hang on the wall, and most of the time none of them changes. So they are only drawn again while they step back. */
-const Name = memo(
-  ({
-    entry,
-    quiet,
-    strength,
-  }: {
-    entry: Entry;
-    /** 0 while the sentence is being lit, 1 once the names have stepped back behind it. */
-    quiet: number;
-    strength: number;
-  }) => {
-    const { item, under } = entry;
-    return (
-      <>
-        <span
-          style={at(entry.x + 32, 1, {
-            opacity: mix(0.15, (under ? 0.055 : 0.1) * strength, quiet),
-          })}
-        >
-          {item.name}
-        </span>
-        <div
-          style={at(entry.x + 32 + entry.nameW + 18, 1 + noteTop(item)[0], {
-            ...small,
-            opacity: mix(0.4, (under ? 0.14 : 0.28) * strength, quiet),
-          })}
-        >
-          {item.value ? <div>{item.value}</div> : null}
-          {item.note ? <div>{item.note}</div> : null}
-          {hasCurve(item) ? (
-            <Curve trend={item.trend} style={{ marginTop: 3 }} />
-          ) : null}
-        </div>
-      </>
-    );
-  },
-);
+/** How a name or the small lines beside it show on the wall. */
+type Faint = (what: "name" | "note", under: boolean) => CSSProperties;
+/**
+ * Every opacity below 1 makes the browser put the whole wall aside, draw that one name and go on with the wall. With
+ * hundreds of names the graphics card misses pictures. So the player gives them a paler ink instead, which looks the same,
+ * and states the four inks once for the whole wall. A render has the time and keeps the opacity.
+ */
+const inked: Faint = (what, under) => ({
+  color: `var(--${what}${under ? "-under" : ""})`,
+});
+
+/** Hundreds of them hang on the wall, and most of the time none of them changes. So they are only drawn again when they have to. */
+const Name = memo(({ entry, faint }: { entry: Entry; faint: Faint }) => {
+  const { item, under } = entry;
+  return (
+    <>
+      <span style={at(entry.x + 32, 1, faint("name", under))}>{item.name}</span>
+      <div
+        style={at(entry.x + 32 + entry.nameW + 18, 1 + noteTop(item)[0], {
+          ...small,
+          ...faint("note", under),
+        })}
+      >
+        {item.value ? <div>{item.value}</div> : null}
+        {item.note ? <div>{item.note}</div> : null}
+        {hasCurve(item) ? (
+          <Curve trend={item.trend} style={{ marginTop: 3 }} />
+        ) : null}
+      </div>
+    </>
+  );
+});
 Name.displayName = "Name";
 
 /** They go one after the other, each while the camera has it in the picture. How much is left of each, and how high it floats then. */
@@ -479,7 +473,26 @@ type PageProps = {
 const Page = (props: PageProps) => {
   const { wall, cue, paint, caught, delay, speed } = props;
   const t = (Math.max(0, useSceneFrame() - delay) * speed) / SCENE_FPS;
+  /** 0 while the sentence is being lit, 1 once the names have stepped back behind it. */
   const quiet = smooth(progress(t, cue.back - 0.2, cue.back + 0.7));
+  const { isRendering } = useRemotionEnvironment();
+  const [faint, inks] = useMemo((): [Faint, CSSProperties] => {
+    const share = (what: "name" | "note", under: boolean) =>
+      what === "name"
+        ? mix(0.15, (under ? 0.055 : 0.1) * paint.wall, quiet)
+        : mix(0.4, (under ? 0.14 : 0.28) * paint.wall, quiet);
+    if (isRendering)
+      return [(what, under) => ({ opacity: share(what, under) }), {}];
+    return [
+      inked,
+      {
+        "--name": blend(paint.ink, share("name", false)),
+        "--name-under": blend(paint.ink, share("name", true)),
+        "--note": blend(paint.ink, share("note", false)),
+        "--note-under": blend(paint.ink, share("note", true)),
+      } as CSSProperties,
+    ];
+  }, [quiet, isRendering, paint.ink, paint.wall]);
   return (
     <div
       style={{
@@ -495,6 +508,7 @@ const Page = (props: PageProps) => {
         lineHeight: `${ROW - 16}px`,
         letterSpacing: `${TRACKING}em`,
         textAlign: "left",
+        ...inks,
       }}
     >
       {wall.rows.map(({ row, own, words, entries, cards }) => {
@@ -510,12 +524,7 @@ const Page = (props: PageProps) => {
             style={at(wall.left + crawl, (wall.above + row) * ROW)}
           >
             {entries.map((entry) => (
-              <Name
-                key={entry.x}
-                entry={entry}
-                quiet={quiet}
-                strength={paint.wall}
-              />
+              <Name key={entry.x} entry={entry} faint={faint} />
             ))}
             {words.map((word, i) => {
               const cueAt = cue.words[row]?.[i] ?? 0;

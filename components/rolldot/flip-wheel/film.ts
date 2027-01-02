@@ -1043,6 +1043,29 @@ export class Film {
     });
   }
 
+  /**
+   * Calls back once the graphics card is through with everything it was given. It builds its programs with the first
+   * picture, and that one shows up much later than it was drawn. Returns how to call that off.
+   */
+  through(done: () => void) {
+    const { gl } = this;
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    let timer: ReturnType<typeof setTimeout>;
+    const look = () => {
+      // The next canvas asks for itself.
+      if (this.lost) return;
+      if (mark && gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED) {
+        timer = setTimeout(look, 4);
+        return;
+      }
+      gl.deleteSync(mark);
+      done();
+    };
+    timer = setTimeout(look, 0);
+    return () => clearTimeout(timer);
+  }
+
   get lost() {
     return this.empty || this.gl.isContextLost();
   }
