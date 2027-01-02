@@ -1,201 +1,95 @@
 "use client";
 
 import {
-  motionClamp,
-  motionClip,
-  motionEase,
   type ProductMotionProps,
-  ProductStage,
   useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
-import { type TargetTrackerId, targetTrackerTimeline } from "./timeline";
+import { wayAt } from "./action";
+import { compact, filled, readingOf, TargetTrackerCard, whole } from "./card";
+import { Glass } from "./glass";
+import {
+  isFlat,
+  type TargetTrackerId,
+  targetTrackerTimeline,
+} from "./timeline";
+
+export { targetTrackerFrames } from "./timeline";
 
 export interface TargetTrackerProps extends ProductMotionProps {
-  /** Draws only the card, without the stage background, to place it in your own layout. */
+  /** Draws only the flat card, without the glass, to place it in your own layout. */
   inline?: boolean;
-  /** Amount where the progress starts. The card shows it as percent of the target, not as a number. */
+  /** Amount where the progress starts. The scene shows it as percent of the target, not as a number. */
   from?: number;
-  /** Amount where the progress ends. Above the target, the dial stays full and the percent goes past 100. */
+  /** Amount where the progress ends. Above the target the percent goes past 100, and a lot more than the target makes the glass run over. */
   to?: number;
-  /** Goal amount that equals 100 percent, shown top right. Rounded, at least 1. */
+  /** Goal amount that equals 100 percent, at the line on the glass. Rounded, at least 1. */
   target?: number;
   /** Text before the target and the remaining amount, such as a currency sign. */
   prefix?: string;
-  /** Heading in the top left of the card. */
+  /** Heading above the line on the glass, or in the top left of the flat card. */
   label?: string;
-  /** Time for the dial to move from the start to the end amount, in frames at 30 fps. */
+  /** Time to get from the start to the end amount, in frames at 30 fps. */
   duration?: number;
   /** Moves, trims or stretches single parts: "sweep". */
   timing?: Timing<TargetTrackerId>;
 }
 
-const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-const compact = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
-export function TargetTracker(props: TargetTrackerProps) {
-  const {
-    inline = false,
-    from = 80000,
-    to = 96000,
-    prefix = "$",
-    label = "Revenue goal",
-    accent = "#ff5834",
-  } = props;
-  const dark = props.theme !== "light";
+/** The scene of its own: the goal is a line on a heavy glass, and the glass fills up to it. */
+function Alone(props: ReturnType<typeof filled>) {
+  const { from, to, target, prefix, label } = props;
   const scene = useProductMotion({
     ...props,
-    accent,
-    ink: props.ink ?? (dark ? "#fafafa" : "#191919"),
-    background: props.background ?? (dark ? "#101010" : "#ececee"),
+    ink: props.ink ?? (props.theme !== "light" ? "#fafafa" : "#191919"),
   });
-  const timeline = useTimeline(
+  const sweep = useTimeline(
     targetTrackerTimeline,
     props,
     scene.length,
     props.timing,
-  );
-  const progress = motionEase(timeline.get("sweep").progress(scene.frame));
-  const target = Math.max(1, Math.round(props.target ?? 100000));
-  const value = Math.max(0, Math.round(from + (to - from) * progress));
-  const ratio = value / target;
-  const fill = motionClamp(ratio);
-  const percent =
-    value < target
-      ? Math.min(99, Math.round(ratio * 100))
-      : Math.round(ratio * 100);
-  const digits = percent >= 10000 ? compact.format(percent) : String(percent);
-  const gap = Math.abs(target - value);
-  const amount = prefix + (gap >= 1000000 ? compact : whole).format(gap);
-  const muted = dark ? "#99999f" : "#636369";
-
+  ).get("sweep");
+  const reading = (value: number) => readingOf(value, target, prefix);
+  const [start, end] = [from, to].map((v) => Math.max(0, Math.round(v)));
+  const way = wayAt(scene.frame - sweep.start, sweep.length, end < start);
+  const [now, last] = [start + (end - start) * way, end].map(reading);
+  const rest = (r: typeof now) =>
+    r.gap === 0 ? "Goal reached" : `${r.amount} ${r.side}`;
+  // The longest text may come along on the way: 9,300% is wider than 10K%.
+  const steps = Array.from({ length: 33 }, (_, i) => i / 32);
+  const along = [
+    ...steps.map((p) => start + (end - start) * p),
+    ...[target - 999999, target + 999999, target * 99.99].filter(
+      (v) => v > Math.min(start, end) && v < Math.max(start, end),
+    ),
+  ].map(reading);
+  const longest = (texts: string[]) =>
+    texts.reduce((a, b) => (b.length > a.length ? b : a)).replace(/\d/g, "0");
   return (
-    <ProductStage
+    <Glass
       scene={scene}
-      inline={inline}
-      designWidth={690}
-      designHeight={390}
-    >
-      <div
-        style={{
-          ...scene.panel,
-          position: "relative",
-          width: 440,
-          height: 220,
-          padding: 24,
-          borderColor: dark ? "#ffffff18" : "#19191918",
-          borderRadius: 22,
-          background: dark ? "#191919" : "#fff",
-          boxShadow: inline
-            ? "none"
-            : dark
-              ? "0 22px 54px #0006"
-              : "0 20px 50px #18181c18",
-          fontVariantNumeric: "tabular-nums",
-          letterSpacing: "-.02em",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <span
-            style={{ ...motionClip, flex: 1, fontSize: 19, fontWeight: 500 }}
-          >
-            {label}
-          </span>
-          <span
-            style={{
-              ...motionClip,
-              maxWidth: "48%",
-              color: muted,
-              fontSize: 16,
-            }}
-          >
-            {prefix}
-            {whole.format(target)}
-          </span>
-        </div>
-        <svg
-          aria-hidden="true"
-          width="280"
-          height="144"
-          viewBox="-140 -138 280 144"
-          style={{
-            position: "absolute",
-            bottom: 20,
-            left: "50%",
-            transform: "translateX(-50%)",
-          }}
-          strokeLinecap="round"
-        >
-          {Array.from({ length: 100 }, (_, i) => {
-            const active = motionClamp(fill * 100 - i);
-            const major = i % 10 === 0 || i === 99;
-            return (
-              <g
-                key={i}
-                transform={`rotate(${(i * 180) / 99})`}
-                strokeWidth={major ? 2.6 : 2}
-              >
-                <path
-                  d={major ? "M-130 0H-104" : "M-130 0H-110"}
-                  stroke={dark ? "#414144" : "#dcdce1"}
-                />
-                <path
-                  d={major ? "M-130 0H-104" : "M-130 0H-110"}
-                  stroke={accent}
-                  opacity={active}
-                />
-              </g>
-            );
-          })}
-          <path
-            d="M-100 0L-92 -4V4Z"
-            transform={`rotate(${fill * 180})`}
-            fill={scene.color}
-          />
-        </svg>
-        <div
-          style={{
-            position: "absolute",
-            bottom: 24,
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: 174,
-            textAlign: "center",
-          }}
-        >
-          <div
-            style={{
-              lineHeight: "54px",
-              fontWeight: 600,
-              fontSize: Math.min(50, 165 / digits.length),
-              letterSpacing: "-.055em",
-            }}
-          >
-            {digits}
-            <span style={{ fontSize: ".68em", marginLeft: 2 }}>%</span>
-          </div>
-          <div
-            style={{
-              ...motionClip,
-              fontSize: 15,
-              lineHeight: "20px",
-              color: muted,
-            }}
-          >
-            {gap === 0 ? (
-              "Goal reached"
-            ) : (
-              <>
-                <span style={{ color: scene.color }}>{amount}</span>{" "}
-                {value > target ? "over target" : "remaining"}
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </ProductStage>
+      sweep={sweep}
+      speed={props.speed}
+      from={start / target}
+      to={end / target}
+      label={label}
+      goals={[prefix + whole.format(target), prefix + compact.format(target)]}
+      percent={`${now.digits}%`}
+      rest={rest(now)}
+      widest={{
+        percent: `${longest(along.map((r) => r.digits))}%`,
+        rest: longest(along.map(rest)),
+      }}
+      last={{ percent: `${last.digits}%`, rest: rest(last) }}
+    />
+  );
+}
+
+export function TargetTracker(given: TargetTrackerProps) {
+  const props = filled(given);
+  // In a layout of your own, or over a picture, there is no room for a glass.
+  return isFlat(props) ? (
+    <TargetTrackerCard {...props} />
+  ) : (
+    <Alone {...props} />
   );
 }

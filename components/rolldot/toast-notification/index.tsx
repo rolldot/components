@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AbsoluteFill,
   Internals,
@@ -9,9 +16,9 @@ import {
 } from "remotion";
 import {
   SCENE_FPS,
-  useCompositionFrames,
   useSceneConfig,
   useSceneFrame,
+  useSceneFrameCount,
 } from "@/lib/rolldot/frame-rate";
 import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import {
@@ -24,15 +31,16 @@ import {
 } from "@/lib/rolldot/scene-style";
 import { timesFor } from "./action";
 import { lensAt, viewsFor } from "./camera";
-import { inOrder, troubleWith } from "./check";
-import { Film, SECOND_SHEET } from "./film";
-import { DIAL_PAPER, lookOf, papersFor } from "./look";
-import { clamp } from "./math";
-import { backPages, type Draw, frontPage, type Message } from "./paper";
-import { planFor, type Size } from "./plan";
+import { graphemes, inOrder, reasonOf, troubleWith } from "./check";
+import { EMPTY, Film, SECOND_SHEET } from "./film";
+import { BACK_PAPERS, DIAL_PAPER, lookOf, papersFor } from "./look";
+import { clamp, exposure } from "./math";
+import { backPages, frontPage, type Message } from "./paper";
+import { planFor } from "./plan";
 import { familyOf, useFaces } from "./print";
 import { toastNotificationSample } from "./sample";
-import { dialPage, toasterMeshes, toasterParts } from "./toaster";
+import { type Print, Setup } from "./setup";
+import { dialPage, toasterParts } from "./toaster";
 
 export { toastNotificationSeconds } from "./check";
 export { toastNotificationSample } from "./sample";
@@ -76,6 +84,8 @@ export type ToastNotificationProps = {
 };
 
 const NAME = "Toast Notification";
+const LET_GO =
+  "the graphics card keeps letting go of the picture. Close other tabs that draw a lot, or render with --concurrency=1.";
 
 /** In a drawing that asks for the colour of the text around it, that is the ink of its card. */
 const inked = (src: string | undefined, ink: string) =>
@@ -121,25 +131,6 @@ const useLogos = (key: string): Logos | null => {
   return logos?.key === key ? logos : null;
 };
 
-type Print = {
-  size: Size;
-  fine: number;
-  front: Draw;
-  others: Draw[];
-};
-
-/** What stands between a new canvas and its first picture, in steps small enough not to hold the page up. */
-type Stage = {
-  film: Film;
-  /** The bodies that are being made, or are there. `meshes` are those that are there, all of them. */
-  wanted: string;
-  meshes: string;
-  print: Print | null;
-  jobs: (() => void)[];
-  /** The shaders are there and have been checked. */
-  sound: boolean;
-};
-
 const Toaster = ({
   messages,
   accent,
@@ -158,15 +149,20 @@ const Toaster = ({
     messages: readonly ToastMessage[];
   }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Stage | null>(null);
+  const stage = useRef<Setup | null>(null);
   const { width, height } = useSceneConfig();
-  // The shutter is open for less than half a frame of the video, whatever its frame rate.
-  const fps = useCompositionFrames()(SCENE_FPS);
+  // The frame rate of the video, for the shutter. Everything else counts at 30.
+  const fps = SCENE_FPS / useSceneFrameCount()(1);
   const t = (useSceneFrame() - delay) / 30;
   const { isRendering } = useRemotionEnvironment();
+  const { cancelRender } = useDelayRender();
   const [problem, setProblem] = useState<string | null>(null);
-  const [rested, setRested] = useState<number | null>(null);
+  // Who comes back to a moment has not rested there yet.
+  const visit = useMemo(() => ({ t }), [t]);
+  const [rested, setRested] = useState<typeof visit | null>(null);
   const [lost, setLost] = useState(0);
+  // A laptop that wakes up may lose its picture now and then. Five times without a good stretch in between means it cannot hold it.
+  const held = useRef({ canvas: -1, falls: 0, good: 0 });
   const [step, setStep] = useState(0);
   const mode = theme === "dark" ? "dark" : "light";
   const n = messages.length;
@@ -183,8 +179,15 @@ const Toaster = ({
   useSceneMono(timed ? SCENE_MONO : "monospace");
   const family = familyOf(fontFamily);
   const signs = (texts: (string | undefined)[], or: string) =>
-    [...new Set(texts.join(""))].join("").trim() || or;
-  const { ready, release } = useFaces(
+    [...new Set(texts.flatMap((text) => graphemes(text ?? "")))]
+      .join("")
+      .trim() || or;
+  const {
+    ready,
+    error: unset,
+    hold,
+    release,
+  } = useFaces(
     [
       {
         family,
@@ -226,11 +229,11 @@ const Toaster = ({
   // Once the preview stands still there is time for the finished picture.
   useEffect(() => {
     if (isRendering) return;
-    const timer = setTimeout(() => setRested(t), 250);
+    const timer = setTimeout(() => setRested(visit), 250);
     return () => clearTimeout(timer);
-  }, [t, isRendering]);
+  }, [visit, isRendering]);
   // Asked of the frame itself: the next one is quick again from its first drawing on.
-  const paused = rested === t;
+  const paused = rested === visit;
 
   const aspect = width / height;
   const dpr = isRendering
@@ -239,11 +242,12 @@ const Toaster = ({
   const [w, h] = [Math.round(width * dpr), Math.round(height * dpr)];
   const fine = Math.max(w, h) > 1000 ? 2048 : 1024;
   const size = useMemo(() => planFor(aspect, n), [aspect, n]);
+  // Without the accent, which may change from frame to frame.
   const { print, refused } = useMemo((): {
-    print: Print | null;
-    refused: string;
+    print?: Print;
+    refused?: string;
   } => {
-    if (!ready || !logos) return { print: null, refused: "" };
+    if (!ready || !logos) return {};
     const all = (JSON.parse(list) as ToastMessage[]).map(
       (m, k): Message => ({
         app: String(m.app ?? "").trim(),
@@ -260,28 +264,23 @@ const Toaster = ({
       mono: (s: number) => `500 ${s}px ${monoStack()}`,
     };
     const [front, ...others] = all;
-    const [first, ...rest] = papers;
-    if (!front || !first) return { print: null, refused: "" };
+    if (!front) return {};
     try {
       return {
         print: {
           size,
           fine,
-          front: frontPage(front, size, fonts, first),
+          front: frontPage(front, size, fonts),
           others: [
-            ...backPages(others, size, fonts, rest),
+            ...backPages(others, size, fonts, BACK_PAPERS),
             dialPage(size, fonts.strong, DIAL_PAPER[mode], "#EDECE8"),
           ],
         },
-        refused: "",
       };
     } catch (error) {
-      return {
-        print: null,
-        refused: error instanceof Error ? error.message : String(error),
-      };
+      return { refused: reasonOf(error) };
     }
-  }, [ready, logos, list, family, fontWeight, papers, size, fine, mode]);
+  }, [ready, logos, list, family, fontWeight, size, fine, mode]);
   const look = useMemo(
     () => lookOf(mode, accent, size, background),
     [mode, accent, size, background],
@@ -290,7 +289,7 @@ const Toaster = ({
     () => viewsFor(size, aspect, scale),
     [size, aspect, scale],
   );
-  if (refused && isRendering) throw new Error(`${NAME}: ${refused}`);
+  const note = unset === undefined ? (refused ?? problem) : reasonOf(unset);
 
   useEffect(
     () => () => {
@@ -300,92 +299,53 @@ const Toaster = ({
     [],
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every new canvas is listened to
-  useEffect(() => {
-    const own = canvas.current;
-    const gone = () => {
-      if (stage.current) setLost((k) => k + 1);
+  // The browser may say that the graphics card is gone, or a drawing may notice. Both lead to the same next canvas.
+  const renew = useCallback(() => {
+    const { canvas: told, falls, good } = held.current;
+    if (told === lost) return;
+    held.current = {
+      canvas: lost,
+      falls: good < 60 ? falls + 1 : 1,
+      good: 0,
     };
-    own?.addEventListener("webglcontextlost", gone);
-    return () => own?.removeEventListener("webglcontextlost", gone);
-  }, [lost]);
+    stage.current = null;
+    if (held.current.falls >= 5) return setProblem(LET_GO);
+    hold();
+    setLost(lost + 1);
+  }, [hold, lost]);
+  useLayoutEffect(() => {
+    const own = canvas.current;
+    if (!own || note) return;
+    own.addEventListener("webglcontextlost", renew);
+    return () => own.removeEventListener("webglcontextlost", renew);
+  }, [renew, note]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `step` calls for the next step of the preparation
   useLayoutEffect(() => {
-    if (!print || !canvas.current || problem) return;
+    if (note) {
+      if (!isRendering) release();
+      return;
+    }
+    if (!canvas.current) return;
+    // A logo in another ink is on its way. The frame before must not stand in for this one.
+    if (!print) return hold();
     let again = 0;
+    let blank = false;
     try {
-      if (stage.current?.film.lost) stage.current = null;
-      stage.current ??= {
-        film: new Film(canvas.current),
-        wanted: "",
-        meshes: "",
-        print: null,
-        jobs: [],
-        sound: false,
-      };
+      stage.current ??= new Setup(new Film(canvas.current));
       const own = stage.current;
       const { film } = own;
-      const meshes = JSON.stringify(print.size);
-      // Asked of what is wanted, not of what is there: on a slow machine every step would start over and the picture never come.
-      if (own.wanted !== meshes || own.print !== print) {
-        own.jobs = [];
-        if (own.meshes !== meshes) {
-          for (const [name, make] of Object.entries(toasterMeshes(print.size)))
-            own.jobs.push(() => film.mesh(name, make()));
-          // Only now, so that a change on the way starts them all over.
-          own.jobs.push(() => {
-            own.meshes = meshes;
-          });
-        }
-        const paper = document.createElement("canvas");
-        const { card } = print.size;
-        for (const [slot, pages] of [
-          [0, print.others],
-          [1, [print.front]],
-        ] as const) {
-          const wide = slot ? print.fine : print.fine / 2;
-          const high = Math.round((wide * card.h) / card.w / 4) * 4;
-          own.jobs.push(() => film.sheet(slot, wide, high, pages.length));
-          pages.forEach((draw, k) => {
-            own.jobs.push(() => {
-              [paper.width, paper.height] = [wide, high];
-              const c = paper.getContext("2d", { willReadFrequently: true });
-              if (!c)
-                throw new Error("This browser has no canvas to print on.");
-              draw(c, wide / card.w);
-              film.print(slot, k, paper);
-            });
-          });
-          own.jobs.push(() => film.dry(slot));
-        }
-        own.wanted = meshes;
-        own.print = print;
-      }
+      if (film.lost) return renew();
+      own.want(print, papers[0]);
       // In a render everything at once. In the preview a little in every frame, so that the page never stops.
-      const next = () => {
+      if (!own.work(isRendering ? undefined : 6)) {
         again = requestAnimationFrame(() => setStep((k) => k + 1));
-      };
-      if (!own.sound) {
-        if (!isRendering && !film.compiled) {
-          next();
-          return () => cancelAnimationFrame(again);
-        }
-        film.check();
-        own.sound = true;
-      }
-      const start = performance.now();
-      while (own.jobs.length) {
-        own.jobs.shift()?.();
-        if (!isRendering && performance.now() - start > 6 && own.jobs.length) {
-          next();
-          return () => cancelAnimationFrame(again);
-        }
+        return () => cancelAnimationFrame(again);
       }
 
       const end = timesFor(n).end;
-      const now = clamp(t * speed, 0, end);
-      const shutter = (0.42 * speed) / fps;
+      // The shutter is open for less than half a frame of the video, whatever its frame rate.
+      const { now, at, moving } = exposure(t, speed, fps, 0.42, end);
       const still = isRendering || paused;
       const count = clamp(
         Math.round(isRendering ? samples : paused ? 96 : 4),
@@ -397,17 +357,12 @@ const Toaster = ({
           ...look,
           lens: lensAt(print.size, views, now),
           parts: (within) =>
-            toasterParts(
-              print.size,
-              clamp(now + within * shutter, 0, end),
-              look.paint,
-              {
-                front: SECOND_SHEET,
-                back: (k) => k - 1,
-                dial: n - 1,
-              },
-            ),
-          moving: still && now < end,
+            toasterParts(print.size, at(within), look.paint, {
+              front: SECOND_SHEET,
+              back: (k) => k - 1,
+              dial: n - 1,
+            }),
+          moving: still && moving,
         },
         w,
         h,
@@ -416,21 +371,34 @@ const Toaster = ({
       if (still && !isRendering) {
         // The finished picture grows in small portions, and what is there is shown once it is better than the quick one.
         const more = () => {
-          if (film.lost) return;
-          const done = film.add(6);
-          if (done) film.show();
-          else again = requestAnimationFrame(more);
+          if (film.lost) return renew();
+          try {
+            if (film.add(6)) {
+              film.show();
+              film.finish(false);
+              held.current.good = 60;
+            } else again = requestAnimationFrame(more);
+          } catch (error) {
+            if (film.lost) return renew();
+            setProblem(reasonOf(error));
+          }
         };
         again = requestAnimationFrame(more);
       } else {
         film.add(count);
         film.show();
       }
-      if (isRendering) film.finish();
-      // Without this the frame would go out empty.
-      if (film.lost)
-        throw new Error(
-          "the graphics card let go of the picture while it was drawn. Render again with a lower --concurrency.",
+      if (isRendering) {
+        film.finish(true);
+        blank = film.lost;
+        // Without this the frame would go out empty: the browser shows nothing of what a new canvas draws in it.
+        if (blank) throw new Error(EMPTY);
+      }
+      if (film.lost) return renew();
+      held.current.good++;
+      if (isRendering)
+        return film.settle(release, (error) =>
+          cancelRender(new Error(`${NAME}: ${reasonOf(error)}`)),
         );
       release();
     } catch (error) {
@@ -438,18 +406,20 @@ const Toaster = ({
       const gone = stage.current
         ? stage.current.film.lost
         : canvas.current.getContext("webgl2")?.isContextLost();
-      if (gone && lost < 5) return setLost(lost + 1);
-      const why = error instanceof Error ? error.message : String(error);
-      const note = stage.current
+      if (gone && !blank) return renew();
+      const why = reasonOf(error);
+      const text = stage.current
         ? why
         : `this picture needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts. ${why}`;
-      if (isRendering) throw new Error(`${NAME}: ${note}`);
-      setProblem(note);
+      // Before anything else: an error boundary around the scene would keep a thrown error to itself.
+      if (isRendering) return cancelRender(new Error(`${NAME}: ${text}`));
+      setProblem(text);
       release();
     }
     return () => cancelAnimationFrame(again);
   }, [
     print,
+    papers,
     look,
     views,
     t,
@@ -461,15 +431,18 @@ const Toaster = ({
     samples,
     paused,
     isRendering,
-    problem,
-    lost,
+    note,
     step,
+    renew,
+    hold,
     release,
+    cancelRender,
   ]);
 
-  const note = refused || problem;
   return (
-    <AbsoluteFill style={{ background: background ?? sceneStyle(theme).room }}>
+    <AbsoluteFill
+      style={{ backgroundColor: background ?? sceneStyle(theme).room }}
+    >
       <canvas
         key={lost}
         ref={canvas}
@@ -482,7 +455,7 @@ const Toaster = ({
   );
 };
 
-/** What the preview shows in place of a picture. A render stops with the same words. */
+/** What the preview shows in place of a picture. A render stops with the same words, whatever stands around the scene. */
 const Notice = ({
   theme,
   children,
@@ -491,6 +464,9 @@ const Notice = ({
   children: string;
 }) => {
   const { width } = useSceneConfig();
+  const { isRendering } = useRemotionEnvironment();
+  const { cancelRender } = useDelayRender();
+  if (isRendering) cancelRender(new Error(`${NAME}: ${children}`));
   const style = sceneStyle(theme);
   return (
     <AbsoluteFill
@@ -525,7 +501,6 @@ export const ToastNotification = ({
   delay = 0,
   samples = 160,
 }: ToastNotificationProps) => {
-  const { isRendering } = useRemotionEnvironment();
   // Exporting only the sound skips the picture, and nothing would end the wait for it.
   if (!Internals.useVideoEnabled()) return null;
   const list: readonly ToastMessage[] =
@@ -537,10 +512,7 @@ export const ToastNotification = ({
     scale,
     speed,
   });
-  if (trouble) {
-    if (isRendering) throw new Error(`${NAME}: ${trouble}`);
-    return <Notice theme={theme}>{trouble}</Notice>;
-  }
+  if (trouble) return <Notice theme={theme}>{trouble}</Notice>;
   return (
     <Toaster
       // Another number of messages is another toaster.

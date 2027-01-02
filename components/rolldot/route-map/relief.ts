@@ -992,8 +992,11 @@ export const createRelief = (canvas: HTMLCanvasElement) => {
     /** Waits until the graphics card is done. A render stops here when the picture has been lost. */
     finish: () => {
       into(null);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      if (gl.isContextLost()) throw new Error(LOST);
+      const pixel = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      // The picture has no transparent pixel. One that reads as empty was never drawn, and the browser
+      // only says so after this frame has been handed over.
+      if (gl.isContextLost() || pixel[3] === 0) throw new Error(LOST);
     },
     lost: () => gl.isContextLost(),
     /** Whether the shaders are ready, so that drawing starts without a wait. */

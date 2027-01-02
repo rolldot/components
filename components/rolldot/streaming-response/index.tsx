@@ -8,6 +8,7 @@ import {
   useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
+import { PLATE, Plate } from "./plate";
 import {
   defaultResponse,
   responseLines,
@@ -24,7 +25,7 @@ export interface StreamingResponseProps extends ProductMotionProps {
   title?: string;
   /** Time to write all words, in frames at 30 fps. */
   duration?: number;
-  /** Panel width in pixels, before scaling. Below 540, the text gets smaller. */
+  /** Width of the text column in pixels, before scaling, so a smaller one films larger letters. The filmed plate stays at 520 or more. */
   width?: number;
   /** Moves, trims or stretches single parts: "word:0", "word:1" and so on, counted across all lines. */
   timing?: Timing<StreamingResponseId>;
@@ -43,7 +44,7 @@ export function StreamingResponse(props: StreamingResponseProps) {
     ...props,
     accent,
     ink: props.ink ?? (dark ? "#faf8f3" : "#1a1918"),
-    background: props.background ?? (dark ? "#10100f" : "#eae8e3"),
+    background: props.background ?? (inline ? undefined : PLATE[dark ? 0 : 1]),
   });
   const { frame, length, color } = scene;
   const { elements } = useTimeline(
@@ -53,6 +54,20 @@ export function StreamingResponse(props: StreamingResponseProps) {
     props.timing,
   );
   const lines = responseLines(text);
+  // Alone in its frame the answer is burned into a sheet of metal. Inline or on a transparent background it is part of
+  // another picture: the bare panel, flat and still.
+  if (!inline && props.background !== "transparent")
+    return (
+      <Plate
+        scene={scene}
+        text={text}
+        rows={lines}
+        words={elements}
+        title={title}
+        width={width}
+        sheet={props.background !== undefined}
+      />
+    );
   const muted = dark ? "#b5b2ab" : "#615e59";
   const edge = dark ? "#faf8f31c" : "#1a19181f";
   const compact = width < 540;

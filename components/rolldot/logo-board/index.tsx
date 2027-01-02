@@ -150,16 +150,29 @@ const familyOf = (name: string) =>
     ? name
     : JSON.stringify(name);
 
-/** Whether the browser draws text in this typeface by now, loaded or installed. */
-const has = (family: string, weight: number) => {
+/** Whether the browser draws this text in this typeface by now, loaded or installed. */
+const has = (family: string, weight: number, text: string) => {
   const c = document.createElement("canvas").getContext("2d");
   if (!c) return true;
   const first = family.split(",")[0];
   const [a, b] = ["monospace", "serif"].map((rest) => {
     c.font = `${weight} 100px ${first}, ${rest}`;
-    return c.measureText("iiiiiiii").width;
+    return c.measureText(text).width;
   });
   return a === b;
+};
+
+/**
+ * Whether any letter of this text is drawn in this typeface by now. It may hold nothing but figures, or another alphabet
+ * than ours. A sign that is as wide in one stand-in as in the other tells nothing.
+ */
+const comes = (family: string, weight: number, text: string) => {
+  const telling = [...new Set(text)].filter(
+    (letter) => !has('"nobody has this"', weight, letter),
+  );
+  return (
+    !telling.length || telling.some((letter) => has(family, weight, letter))
+  );
 };
 
 const RULE = 200;
@@ -477,7 +490,7 @@ const useMarks = ({
         ]);
         if (!live) return;
         const late = Date.now() - start;
-        if (weights.every((w) => has(family, w))) {
+        if (weights.every((w) => comes(family, w, text))) {
           return setFound(build());
         }
         if (isRendering && late > 20_000)

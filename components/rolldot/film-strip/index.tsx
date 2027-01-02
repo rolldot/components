@@ -361,7 +361,7 @@ export const FilmStrip = ({
 
   const message = failed || pictures?.missing;
   return (
-    <AbsoluteFill style={{ background: background ?? style.room }}>
+    <AbsoluteFill style={{ backgroundColor: background ?? style.room }}>
       <div ref={room} style={{ position: "absolute", inset: 0 }} />
       {message && !isRendering ? (
         <div

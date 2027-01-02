@@ -125,14 +125,14 @@ const bodyOf = (b: Balloon, pose: Pose, look: Look): Body => {
   };
 };
 
-/** The scene at a moment, as the camera is given it. */
+/** The scene at a moment, as the camera is given it. `at` is the moment of a part of the exposure. */
 export const shotOf = (
   plan: Plan,
   timing: Timing,
   keys: readonly Key[],
   look: Look,
   now: number,
-  shutter: number,
+  at: (within: number) => number,
   scale: number,
 ): Shot => {
   const view = viewAt(keys, now);
@@ -193,7 +193,7 @@ export const shotOf = (
     vignette: look.dark ? 0.22 : 0.1,
     bodies: (within) =>
       plan.balloons.map((b, i) =>
-        bodyOf(b, poseOf(plan, timing, i, now + within * shutter), look),
+        bodyOf(b, poseOf(plan, timing, i, at(within)), look),
       ),
     moving: now < timing.end - 0.2,
   };

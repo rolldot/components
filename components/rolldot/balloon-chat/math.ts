@@ -139,9 +139,42 @@ export const settle = (t: number, pace: number, damp: number) => {
 export const nudge = (t: number, pace: number, damp: number) =>
   t <= 0 ? 0 : Math.exp(-damp * pace * t) * Math.sin(pace * t) * (1 + damp);
 
+/**
+ * Picture `i` of `count` in another order: the numbers `stride` apart, round and round until each was there once.
+ * `stride` is a prime, and so is the one that takes its place where it would come back to the start too early.
+ */
+export const shuffled = (i: number, count: number, stride: 29 | 61 | 73) =>
+  (i * (count % stride === 0 ? 47 : stride)) % count;
+
+/** The number of the last and smallest copy a picture of this size has when each is half as large as the one before. */
+export const smallest = (w: number, h: number) =>
+  Math.floor(Math.log2(Math.max(w, h)));
+
+/**
+ * What one frame of the video sees: `now` is its moment in the film, `at` a part of its exposure from -0.5 to 0.5.
+ * `share` is how much of a frame the shutter is open. Before the start and after the end everything stands.
+ */
+export const exposure = (
+  t: number,
+  speed: number,
+  fps: number,
+  share: number,
+  end: number,
+) => {
+  const now = t * speed;
+  const open = (share * speed) / fps;
+  return {
+    now: clamp(now, 0, end),
+    at: (within: number) => clamp(now + within * open, 0, end),
+    moving: now > -open && now < end,
+  };
+};
+
 const swatches = new Map<string, string>();
 /** Any other colour CSS knows, as #rrggbb: the browser paints a dot with it. */
 const hexOf = (css: string) => {
+  // On a server nothing is drawn, and the browser asks again.
+  if (typeof document === "undefined") return "#000000";
   let hex = swatches.get(css);
   if (!hex) {
     const canvas = document.createElement("canvas");

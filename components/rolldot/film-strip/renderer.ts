@@ -529,9 +529,11 @@ export const createRenderer = (
     gl.uniform2f(print.at("uSize"), w, h);
     cover(print, sum ? sum.tex : glow.tex);
     if (full) {
-      // Reading a point back makes sure the picture is there before Remotion takes it.
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      if (gl.isContextLost()) throw new Error(LOST);
+      // Reading a point back makes sure the picture is there before Remotion takes it. It has no transparent
+      // pixel: one that reads as empty was never drawn, and the browser only says so after this frame.
+      const pixel = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      if (gl.isContextLost() || pixel[3] === 0) throw new Error(LOST);
       const problem = gl.getError();
       if (problem)
         throw new Error(

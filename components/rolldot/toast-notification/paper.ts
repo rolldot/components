@@ -1,3 +1,4 @@
+import { graphemes } from "./check";
 import type { Size } from "./plan";
 import { pen } from "./print";
 import { wrap } from "./words";
@@ -47,8 +48,12 @@ const ruler = (font: Font, spacing: number, gap = 0) => {
     return wide;
   };
 };
-const short = (text: string) =>
-  JSON.stringify(text.length > 70 ? `${text.slice(0, 67)}...` : text);
+const short = (text: string) => {
+  const signs = graphemes(text, 70);
+  return JSON.stringify(
+    signs.length > 70 ? `${signs.slice(0, 67).join("")}...` : text,
+  );
+};
 const tooLong = (what: string, text: string, room: string) =>
   new Error(`the ${what} ${short(text)} is too long for its card. ${room}`);
 
@@ -177,13 +182,12 @@ const SIZES = {
 
 const TITLE_ROOM = "Up to about 40 characters read well.";
 
-/** The card everybody looks at. */
+/** The card everybody looks at. What stands where is the same on every paper. */
 export const frontPage = (
   m: Message,
   size: Size,
   fonts: Fonts,
-  { paper, ink }: Paper,
-): Draw => {
+): ((paper: Paper) => Draw) => {
   const width = size.card.w - 2 * EDGE;
   const name = head(m, width, fonts, 0.152, 0.1);
   const [top, bottom] = [0.37, size.up - 0.1];
@@ -209,31 +213,32 @@ export const frontPage = (
       : tooLong("title", m.title, TITLE_ROOM);
   }
   const y = top + (bottom - top - b.high) * 0.62;
-  return (c, u) => {
-    c.fillStyle = paper;
-    c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-    c.fillStyle = ink;
-    const base = 0.267;
-    let x = EDGE;
-    if (m.logo)
-      x +=
-        stamp(
-          c,
-          m.logo,
-          x * u,
-          (base - name * 0.355 - name * 0.52) * u,
-          name * 1.04 * u,
-        ) /
-          u +
-        name * 0.32;
-    type(c, fonts.strong, name * u, -0.013);
-    c.fillText(m.app, x * u, base * u);
-    type(c, fonts.mono, name * 0.83 * u, 0, GAP);
-    c.textAlign = "right";
-    c.fillText(m.time, (size.card.w - EDGE) * u, base * u);
-    c.textAlign = "left";
-    print(c, u, b, y, fonts.title, fonts.plain);
-  };
+  return ({ paper, ink }) =>
+    (c, u) => {
+      c.fillStyle = paper;
+      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      c.fillStyle = ink;
+      const base = 0.267;
+      let x = EDGE;
+      if (m.logo)
+        x +=
+          stamp(
+            c,
+            m.logo,
+            x * u,
+            (base - name * 0.355 - name * 0.52) * u,
+            name * 1.04 * u,
+          ) /
+            u +
+          name * 0.32;
+      type(c, fonts.strong, name * u, -0.013);
+      c.fillText(m.app, x * u, base * u);
+      type(c, fonts.mono, name * 0.83 * u, 0, GAP);
+      c.textAlign = "right";
+      c.fillText(m.time, (size.card.w - EDGE) * u, base * u);
+      c.textAlign = "left";
+      print(c, u, b, y, fonts.title, fonts.plain);
+    };
 };
 
 /**

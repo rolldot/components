@@ -1,7 +1,8 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import {
+  motionClamp,
   motionClip,
   motionEase,
   type ProductMotionProps,
@@ -9,6 +10,7 @@ import {
   useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
+import { Slab, STONE } from "./slab";
 import { type MetricPulseId, metricPulseTimeline } from "./timeline";
 
 function numbers(input: string | number[] | undefined) {
@@ -18,9 +20,9 @@ function numbers(input: string | number[] | undefined) {
 }
 
 export interface MetricPulseProps extends ProductMotionProps {
-  /** Draws only the card, without the stage background, to place it in your own layout. */
+  /** Draws only the flat card, without the stone slab, to place it in your own layout. */
   inline?: boolean;
-  /** Makes the label and the percent badge larger. */
+  /** Makes the label and the percent badge of the flat card larger. */
   largeHeader?: boolean;
   /** Number where the count starts. The percent badge compares with it and is hidden when it is 0. */
   from?: number;
@@ -82,12 +84,13 @@ export function MetricPulse(props: MetricPulseProps) {
     decimals = 0,
     accent = "#ff5834",
   } = props;
+  const fillId = useId();
   const dark = props.theme !== "light";
   const scene = useProductMotion({
     ...props,
     accent,
     ink: props.ink ?? (dark ? "#fafafa" : "#191919"),
-    background: props.background ?? (dark ? "#101010" : "#efefef"),
+    background: props.background ?? (inline ? undefined : STONE[dark ? 0 : 1]),
   });
   const timeline = useTimeline(
     metricPulseTimeline,
@@ -95,13 +98,27 @@ export function MetricPulse(props: MetricPulseProps) {
     scene.length,
     props.timing,
   );
-  const progress = motionEase(timeline.get("value").progress(scene.frame));
+  // Alone in its frame the number is milled into a slab that breaks along the trend. Inline or on a transparent
+  // background it is part of another picture: the bare card, flat and still.
+  const alone = !inline && props.background !== "transparent";
+  const passed = timeline.get("value").progress(scene.frame);
+  // On the slab the count creeps up with the line, waits with it, and runs to the end when the slab gives way.
+  const progress = !alone
+    ? motionEase(passed)
+    : passed >= 1
+      ? 1
+      : 0.22 * motionEase(passed / 0.68) +
+        0.78 * (1 - (1 - motionClamp((passed - 0.77) / 0.2)) ** 3);
   const value = progress === 1 ? to : from + (to - from) * progress;
-  const change = from === 0 ? null : ((value - from) / Math.abs(from)) * 100;
-  const percent = change?.toLocaleString("en-US", {
-    maximumFractionDigits: 1,
-    signDisplay: "exceptZero",
-  });
+  const compare = (now: number, min = 0, max = 1) =>
+    from === 0
+      ? undefined
+      : (((now - from) / Math.abs(from)) * 100).toLocaleString("en-US", {
+          minimumFractionDigits: min,
+          maximumFractionDigits: max,
+          signDisplay: "exceptZero",
+        });
+  const percent = compare(value);
   const precision = Math.min(20, Math.max(0, Math.trunc(decimals)));
   const formatter = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: precision,
@@ -113,16 +130,42 @@ export function MetricPulse(props: MetricPulseProps) {
     return `${digits.startsWith("-") ? "-" : ""}${prefix}${digits.replace(/^[+-]/, "")}${suffix}`;
   };
   const chars = Math.max(format(from).length, format(to).length);
-  const samples = numbers(props.values)?.filter(Number.isFinite);
-  const line = trace(
-    samples && samples.length > 1
-      ? samples
-      : trend.map((t) => from + (to - from) * t),
-    timeline.get("sparkline").progress(scene.frame),
-  );
+  const given =
+    typeof props.values === "string" ? props.values : props.values?.join();
+  const samples = useMemo(() => {
+    const own = numbers(given)?.filter(Number.isFinite);
+    return own && own.length > 1
+      ? own
+      : trend.map((t) => from + (to - from) * t);
+  }, [given, from, to]);
+  if (alone) {
+    // As many digits as the end shows, so that nothing jumps while it counts.
+    const places = compare(to)?.includes(".") ? 1 : 0;
+    return (
+      <Slab
+        scene={scene}
+        label={label}
+        number={format(value)}
+        widest={[format(from), format(to)].reduce((a, b) =>
+          b.length > a.length ? b : a,
+        )}
+        percent={compare(value, places, places)}
+        finalPercent={compare(to)}
+        change={
+          from === to
+            ? 0
+            : Math.sign(to - from) *
+              (from === 0 ? 1 : Math.min(1, Math.abs((to - from) / from) / 0.2))
+        }
+        samples={samples}
+        previous={props.previous}
+        draw={timeline.get("sparkline")}
+      />
+    );
+  }
+  const line = trace(samples, timeline.get("sparkline").progress(scene.frame));
   const history = props.previous?.filter(Number.isFinite);
   const baseline = history && history.length > 1 ? trace(history, 1) : null;
-  const fillId = useId();
   const edge = dark ? "#ffffff18" : "#19191918";
   const muted = dark ? "#99999f" : "#65656b";
 

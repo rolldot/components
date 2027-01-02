@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -12,13 +13,14 @@ import {
   AbsoluteFill,
   Internals,
   useBufferState,
+  useDelayRender,
   useRemotionEnvironment,
 } from "remotion";
 import {
   SCENE_FPS,
-  useCompositionFrames,
   useSceneConfig,
   useSceneFrame,
+  useSceneFrameCount,
 } from "@/lib/rolldot/frame-rate";
 import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import {
@@ -29,8 +31,9 @@ import {
   sceneStyle,
   useSceneMono,
 } from "@/lib/rolldot/scene-style";
-import { Film } from "./film";
-import { clamp } from "./math";
+import { graphemes, reasonOf } from "./check";
+import { EMPTY, Film } from "./film";
+import { clamp, exposure } from "./math";
 import { emptyRoom, type Scene, staging } from "./motion";
 import {
   type Balloon,
@@ -69,6 +72,10 @@ export type BalloonChatProps = {
   /** Pictures averaged into every rendered frame. More is smoother and slower. */
   samples?: number;
 };
+
+const WHO = "Balloon Chat";
+const LET_GO =
+  "the graphics card keeps letting go of the picture. Close other tabs that draw a lot, or render with --concurrency=1.";
 
 const SPACING = -0.022;
 /** Pixels of print per unit of foil. The largest page still has to fit on every graphics card. */
@@ -136,20 +143,37 @@ const fade = (veil: HTMLCanvasElement, picture: HTMLCanvasElement) => {
   });
 };
 
-const Note = ({ theme, children }: { theme: SceneTheme; children: string }) => (
-  <AbsoluteFill
-    style={{
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "0 8%",
-      textAlign: "center",
-      font: `500 28px ${familyOf(SCENE_FONT)}`,
-      color: sceneStyle(theme).text.main,
-    }}
-  >
-    {`Balloon Chat: ${children}`}
-  </AbsoluteFill>
-);
+/** What the preview shows in place of a picture. A render stops with the same words, whatever stands around the scene. */
+const Notice = ({
+  theme,
+  children,
+}: {
+  theme: SceneTheme;
+  children: string;
+}) => {
+  const { width } = useSceneConfig();
+  const { isRendering } = useRemotionEnvironment();
+  const { cancelRender } = useDelayRender();
+  if (isRendering) cancelRender(new Error(`${WHO}: ${children}`));
+  const style = sceneStyle(theme);
+  return (
+    <AbsoluteFill
+      style={{
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "8%",
+        background: style.room,
+        color: style.text.main,
+        font: `500 ${Math.max(16, width / 48)}px/1.45 system-ui, sans-serif`,
+        textAlign: "center",
+      }}
+    >
+      <div>
+        {WHO}: {children}
+      </div>
+    </AbsoluteFill>
+  );
+};
 
 const Balloons = ({
   messages,
@@ -168,25 +192,35 @@ const Balloons = ({
   const veil = useRef<HTMLCanvasElement>(null);
   const film = useRef<{
     film: Film;
-    canvas: HTMLCanvasElement;
     made: Made | null;
     drawn: string | null;
   } | null>(null);
   const { width, height } = useSceneConfig();
-  // The shutter is open for half a frame of the video, whatever its frame rate.
-  const fps = useCompositionFrames()(SCENE_FPS);
+  // The frame rate of the video, for the shutter. Everything else counts at 30.
+  const fps = SCENE_FPS / useSceneFrameCount()(1);
   const t = (useSceneFrame() - delay) / 30;
   const { isRendering } = useRemotionEnvironment();
+  const { cancelRender } = useDelayRender();
   const [problem, setProblem] = useState<string | null>(null);
   const [stood, setStood] = useState<unknown[]>([]);
   const [lost, setLost] = useState(0);
+  // A laptop that wakes up may lose its picture now and then. Five times without a good stretch in between means it cannot hold it.
+  const held = useRef({ canvas: -1, falls: 0, good: 0 });
   const list = JSON.stringify(messages);
   const talk = useMemo(() => JSON.parse(list) as BalloonMessage[], [list]);
   useSceneFont(fontFamily);
   useSceneMono(SCENE_MONO);
   const family = familyOf(fontFamily);
-  const signs = (texts: string[]) => [...new Set(texts.join(""))].join("");
-  const { ready, release } = useFaces(
+  const signs = (texts: (string | undefined)[]) =>
+    [...new Set(texts.flatMap((text) => graphemes(text ?? "")))]
+      .join("")
+      .trim();
+  const {
+    ready,
+    error: unset,
+    hold,
+    release,
+  } = useFaces(
     [
       {
         family,
@@ -199,7 +233,7 @@ const Balloons = ({
         text: signs(talk.map((m) => m.from)) || "a",
       },
     ],
-    "Balloon Chat",
+    WHO,
   );
 
   const aspect = width / height;
@@ -207,13 +241,17 @@ const Balloons = ({
     ? window.devicePixelRatio
     : Math.min(1, 1280 / Math.max(width, height));
   const [w, h] = [Math.round(width * dpr), Math.round(height * dpr)];
-  const whole = useMemo(
-    () =>
-      isRendering && ready
-        ? atOnce(making(talk, aspect, family, fontWeight))
-        : null,
-    [isRendering, ready, talk, aspect, family, fontWeight],
-  );
+  const { whole, refused } = useMemo((): {
+    whole?: Made;
+    refused?: string;
+  } => {
+    if (!isRendering || !ready) return {};
+    try {
+      return { whole: atOnce(making(talk, aspect, family, fontWeight)) };
+    } catch (error) {
+      return { refused: reasonOf(error) };
+    }
+  }, [isRendering, ready, talk, aspect, family, fontWeight]);
   // Filling eight balloons takes over a second. The page around the preview goes on meanwhile.
   const [pieced, setPieced] = useState<Made | null>(null);
   useEffect(() => {
@@ -221,15 +259,16 @@ const Balloons = ({
     return inPieces(
       making(talk, aspect, family, fontWeight),
       setPieced,
-      (error) => setProblem(String(error)),
+      (error) => setProblem(reasonOf(error)),
     );
   }, [isRendering, ready, talk, aspect, family, fontWeight]);
   const made = isRendering ? whole : pieced;
+  const note = unset === undefined ? (refused ?? problem) : reasonOf(unset);
 
   // Until then the room is empty and the player waits, so that nobody misses the beginning.
   const { delayPlayback } = useBufferState();
   const early = useContext(Internals.SequenceContext)?.premounting ?? false;
-  const holds = !isRendering && !made && !problem && !early;
+  const holds = !isRendering && !made && !note && !early;
   useLayoutEffect(() => {
     if (holds) return delayPlayback().unblock;
   }, [holds, delayPlayback]);
@@ -265,32 +304,42 @@ const Balloons = ({
     [],
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every new canvas is listened to
-  useEffect(() => {
-    const own = canvas.current;
-    const gone = () => {
-      // An old canvas may only say so once the next one is in use.
-      if (film.current?.canvas === own) setLost((n) => n + 1);
+  // The browser may say that the graphics card is gone, or a drawing may notice. Both lead to the same next canvas.
+  const renew = useCallback(() => {
+    const { canvas: told, falls, good } = held.current;
+    if (told === lost) return;
+    held.current = {
+      canvas: lost,
+      falls: good < 60 ? falls + 1 : 1,
+      good: 0,
     };
-    own?.addEventListener("webglcontextlost", gone);
-    return () => own?.removeEventListener("webglcontextlost", gone);
-  }, [lost]);
+    film.current = null;
+    if (held.current.falls >= 5) return setProblem(LET_GO);
+    hold();
+    setLost(lost + 1);
+  }, [hold, lost]);
+  useLayoutEffect(() => {
+    const own = canvas.current;
+    if (!own || note) return;
+    own.addEventListener("webglcontextlost", renew);
+    return () => own.removeEventListener("webglcontextlost", renew);
+  }, [renew, note]);
 
   useLayoutEffect(() => {
-    if ((isRendering && !made) || !canvas.current || problem) return;
+    if (note) {
+      if (!isRendering) release();
+      return;
+    }
+    if ((isRendering && !made) || !canvas.current) return;
+    let blank = false;
     try {
-      const old = film.current;
-      if (old && (old.film.lost || old.canvas !== canvas.current)) {
-        if (!old.film.lost) old.film.dispose();
-        film.current = null;
-      }
       film.current ??= {
         film: new Film(canvas.current),
-        canvas: canvas.current,
         made: null,
         drawn: null,
       };
       const { film: camera, drawn } = film.current;
+      if (camera.lost) return renew();
       const size = `${w} ${h}`;
       if (made && film.current.made !== made) {
         if (veil.current && drawn === size) fade(veil.current, canvas.current);
@@ -298,34 +347,39 @@ const Balloons = ({
         film.current.made = made;
       }
       const { plan, timing, keys } = made ?? emptyRoom(aspect);
-      const now = made ? clamp(t * speed, 0, timing.end) : 0;
-      camera.shoot(
-        shotOf(plan, timing, keys, look, now, (0.5 * speed) / fps, scale),
-        w,
-        h,
-        {
-          samples: clamp(isRendering ? samples : paused ? 96 : 4, 1, 1024),
-          map: isRendering || paused ? 2048 : 1024,
-          domes: 2,
-        },
-      );
+      // The shutter is open for half a frame of the video, whatever its frame rate.
+      const { now, at } = exposure(made ? t : 0, speed, fps, 0.5, timing.end);
+      camera.shoot(shotOf(plan, timing, keys, look, now, at, scale), w, h, {
+        samples: clamp(isRendering ? samples : paused ? 96 : 4, 1, 1024),
+        map: isRendering || paused ? 2048 : 1024,
+        domes: 2,
+      });
       film.current.drawn = size;
-      if (isRendering) camera.finish();
-      if (made) release();
+      if (isRendering || paused) camera.finish(isRendering);
+      blank = isRendering && camera.lost;
+      // Without this the frame would go out empty: the browser shows nothing of what a new canvas draws in it.
+      if (blank) throw new Error(EMPTY);
+      if (camera.lost) return renew();
+      held.current.good = paused ? 60 : held.current.good + 1;
+      if (!made) return;
+      if (isRendering)
+        return camera.settle(release, (error) =>
+          cancelRender(new Error(`${WHO}: ${reasonOf(error)}`)),
+        );
+      release();
     } catch (error) {
       // A canvas the graphics card has let go of never draws again. A new one does.
       const gone = film.current
         ? film.current.film.lost
         : canvas.current.getContext("webgl2")?.isContextLost();
-      if (gone && lost < 5) return setLost(lost + 1);
-      const why = error instanceof Error ? error.message : String(error);
-      if (isRendering)
-        throw new Error(
-          film.current
-            ? `Balloon Chat: ${why}`
-            : `Balloon Chat needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts. ${why}`,
-        );
-      setProblem(why);
+      if (gone && !blank) return renew();
+      const why = reasonOf(error);
+      const text = film.current
+        ? why
+        : `this picture needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts. ${why}`;
+      // Before anything else: an error boundary around the scene would keep a thrown error to itself.
+      if (isRendering) return cancelRender(new Error(`${WHO}: ${text}`));
+      setProblem(text);
       release();
     }
   }, [
@@ -341,13 +395,16 @@ const Balloons = ({
     samples,
     paused,
     isRendering,
-    problem,
-    lost,
+    note,
+    renew,
     release,
+    cancelRender,
   ]);
 
   return (
-    <AbsoluteFill style={{ background: background ?? sceneStyle(theme).room }}>
+    <AbsoluteFill
+      style={{ backgroundColor: background ?? sceneStyle(theme).room }}
+    >
       <canvas
         key={lost}
         ref={canvas}
@@ -366,7 +423,7 @@ const Balloons = ({
           }}
         />
       )}
-      {problem ? <Note theme={theme}>{problem}</Note> : null}
+      {note ? <Notice theme={theme}>{note}</Notice> : null}
     </AbsoluteFill>
   );
 };
@@ -384,20 +441,10 @@ export const BalloonChat = ({
   delay = 0,
   samples = 192,
 }: BalloonChatProps) => {
-  const { isRendering } = useRemotionEnvironment();
-  const wanted = Internals.useVideoEnabled();
-  const trouble = troubleWith(messages);
-  if (trouble && isRendering) throw new Error(`Balloon Chat: ${trouble}`);
-  if (trouble)
-    return (
-      <AbsoluteFill
-        style={{ background: background ?? sceneStyle(theme).room }}
-      >
-        <Note theme={theme}>{trouble}</Note>
-      </AbsoluteFill>
-    );
   // Exporting only the sound skips the picture, and nothing would end the wait for it.
-  if (!wanted) return null;
+  if (!Internals.useVideoEnabled()) return null;
+  const trouble = troubleWith(messages);
+  if (trouble) return <Notice theme={theme}>{trouble}</Notice>;
   return (
     <Balloons
       messages={messages}

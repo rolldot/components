@@ -10,6 +10,7 @@ import {
   useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
+import { Loupe, ROOM } from "./loupe";
 import {
   defaultLabels,
   type RangeSwitchId,
@@ -41,7 +42,7 @@ export function RangeSwitch(props: RangeSwitchProps) {
     ...props,
     accent,
     ink: props.ink ?? (dark ? "#fafafa" : "#191919"),
-    background: props.background ?? (dark ? "#101010" : "#ececec"),
+    background: props.background ?? (inline ? undefined : ROOM[dark ? 0 : 1]),
   });
   const { frame, length, color } = scene;
   const tl = useTimeline(rangeSwitchTimeline, props, length, props.timing);
@@ -52,6 +53,20 @@ export function RangeSwitch(props: RangeSwitchProps) {
     Math.min(labels.length - 1, Math.max(0, Math.round(n)));
   const initial = index(props.initial ?? 1);
   const selected = index(props.selected ?? 2);
+  // Alone in its frame the switch is a slider with a glass thumb, seen up close. Inline or on a transparent background
+  // it is part of another picture: the bare control, flat and still.
+  if (!inline && props.background !== "transparent")
+    return (
+      <Loupe
+        scene={scene}
+        labels={labels}
+        initial={initial}
+        selected={selected}
+        slide={slide}
+        fade={fade}
+        pointer={pointer}
+      />
+    );
   const position =
     initial + (selected - initial) * motionEase(slide.progress(frame));
   const muted = dark ? "#99999f" : "#68686e";

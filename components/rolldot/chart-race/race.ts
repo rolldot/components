@@ -1,3 +1,4 @@
+import { graphemes } from "./check";
 import { clamp } from "./math";
 
 /** Whatever happens in the race, computed from its figures alone. */
@@ -25,11 +26,17 @@ export const chartRaceSeconds = ({
   speed?: number;
 } = {}) => delay / 30 + SECONDS / speed;
 
+/** How many letters each of them has room for. Longer texts are turned away before anybody measures them. */
+export const ROOM = { name: 28, time: 12, other: 200 } as const;
+const tooLong = (text: string, room: number) =>
+  graphemes(text, room).length > room;
+
 /** A sentence that says what is wrong with the figures, or null. */
 export const problemWith = (
   series: readonly ChartRaceSeries[],
   times: readonly string[],
   highlight?: string,
+  others: Readonly<Record<string, string>> = {},
 ): string | null => {
   if (series.length < 3 || series.length > 8)
     return `It takes 3 to 8 series, this has ${series.length}.`;
@@ -38,8 +45,8 @@ export const problemWith = (
   const names = new Set<string>();
   for (const s of series) {
     if (!s.name.trim()) return "Every series needs a name.";
-    if (s.name.length > 28)
-      return `"${s.name}" is too long to be read. Keep names under 28 letters.`;
+    if (tooLong(s.name, ROOM.name))
+      return `"${graphemes(s.name, ROOM.name).slice(0, ROOM.name).join("")}..." is too long to be read. Keep names to ${ROOM.name} letters.`;
     if (names.has(s.name)) return `There are two series named "${s.name}".`;
     names.add(s.name);
     if (s.values.length !== times.length)
@@ -48,9 +55,12 @@ export const problemWith = (
     if (k >= 0)
       return `"${s.name}" is ${s.values[k]} at "${times[k]}". Every value has to be a number of zero or more, because the runners start at zero.`;
   }
-  const long = times.find((t) => t.length > 12);
-  if (long)
-    return `"${long}" is too long for the sign that shows the time. Keep it under 12 letters.`;
+  const long = times.find((t) => tooLong(t, ROOM.time));
+  if (long !== undefined)
+    return `"${graphemes(long, ROOM.time).slice(0, ROOM.time).join("")}..." is too long for the sign that shows the time. Keep it to ${ROOM.time} letters.`;
+  for (const [name, text] of Object.entries(others))
+    if (tooLong(text, ROOM.other))
+      return `${name} has more than ${ROOM.other} letters, and there is no room for that many.`;
   if (series.every((s) => s.values.every((v) => v === 0)))
     return "Every value is 0, so nothing would roll out.";
   if (highlight !== undefined && !names.has(highlight))

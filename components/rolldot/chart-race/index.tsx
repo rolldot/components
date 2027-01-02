@@ -8,12 +8,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { AbsoluteFill, Internals, useRemotionEnvironment } from "remotion";
+import {
+  AbsoluteFill,
+  Internals,
+  useDelayRender,
+  useRemotionEnvironment,
+} from "remotion";
 import {
   SCENE_FPS,
-  useCompositionFrames,
   useSceneConfig,
   useSceneFrame,
+  useSceneFrameCount,
 } from "@/lib/rolldot/frame-rate";
 import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import {
@@ -23,8 +28,9 @@ import {
   sceneStyle,
   useSceneMono,
 } from "@/lib/rolldot/scene-style";
-import { Film } from "./film";
-import { clamp } from "./math";
+import { graphemes, reasonOf } from "./check";
+import { EMPTY, Film } from "./film";
+import { clamp, exposure } from "./math";
 import { Press } from "./press";
 import { familyOf, useFaces } from "./print";
 import {
@@ -83,8 +89,9 @@ type Full = Required<Omit<ChartRaceProps, "highlight" | "background">> &
 /** Of the picture a paused preview ends on: how many samples, and how many of them at a time. */
 const FINE = 96;
 const SLICE = 8;
+const NAME = "Chart Race";
 const LET_GO =
-  "The graphics card let go of the picture again and again. Close other tabs or render at a smaller size.";
+  "the graphics card keeps letting go of the picture. Close other tabs that draw a lot, or render with --concurrency=1.";
 
 const Track = ({
   series,
@@ -106,30 +113,31 @@ const Track = ({
   const canvas = useRef<HTMLCanvasElement>(null);
   const film = useRef<{ film: Film; scene: Scene | null } | null>(null);
   const { width, height } = useSceneConfig();
-  // The shutter is open for half a frame of the video, whatever its frame rate.
-  const fps = useCompositionFrames()(SCENE_FPS);
+  // The frame rate of the video, for the shutter. Everything else counts at 30.
+  const fps = SCENE_FPS / useSceneFrameCount()(1);
   const t = (useSceneFrame() - delay) / 30;
   const { isRendering } = useRemotionEnvironment();
+  const { cancelRender } = useDelayRender();
   const [problem, setProblem] = useState<string | null>(null);
-  const [rested, setRested] = useState<number | null>(null);
+  // Who comes back to a moment has not rested there yet.
+  const visit = useMemo(() => ({ t }), [t]);
+  const [rested, setRested] = useState<typeof visit | null>(null);
   const [lost, setLost] = useState(0);
   const [warm, setWarm] = useState(0);
-  // A laptop that wakes up may lose its picture now and then. Six times without a good stretch in between means it cannot hold it.
-  const held = useRef({ falls: 0, good: 0 });
-  const again = useCallback(() => {
-    held.current = {
-      falls: held.current.good < 60 ? held.current.falls + 1 : 1,
-      good: 0,
-    };
-    return held.current.falls < 6;
-  }, []);
+  // A laptop that wakes up may lose its picture now and then. Five times without a good stretch in between means it cannot hold it.
+  const held = useRef({ canvas: -1, falls: 0, good: 0 });
   const data = JSON.stringify([series, times]);
   const [rows, points] = useMemo(
     () => JSON.parse(data) as [ChartRaceSeries[], string[]],
     [data],
   );
   const [race, wrong] = useMemo(() => {
-    const why = problemWith(rows, points, highlight);
+    const why = problemWith(rows, points, highlight, {
+      title,
+      period,
+      prefix,
+      suffix,
+    });
     if (why) return [null, why] as const;
     const made = planRace(rows, points.length);
     return made.crowded
@@ -138,97 +146,87 @@ const Track = ({
           `The order changes ${made.swaps.length} times, too often to follow in ${Math.round(RACE)} seconds. Show fewer points in time or fewer series.`,
         ] as const)
       : ([made, null] as const);
-  }, [rows, points, highlight]);
-  if (wrong && isRendering) throw new Error(`Chart Race: ${wrong}`);
+  }, [rows, points, highlight, title, period, prefix, suffix]);
 
   useSceneFont(fontFamily);
   useSceneMono();
   const family = familyOf(fontFamily);
-  const letters = [
-    ...new Set(
-      [
-        title,
-        period,
-        prefix,
-        suffix,
-        ...points,
-        ...rows.map((s) => s.name),
-        "0123456789.,KMBT",
-      ].join(""),
-    ),
-  ].join("");
-  const { ready, release } = useFaces(
+  const signs = (texts: string[]) =>
+    // A text that is turned away is not loaded either.
+    [...new Set(texts.flatMap((text) => graphemes(wrong ? "" : text)))]
+      .join("")
+      .trim() || "0";
+  const figures = [...points, prefix, suffix, "0123456789.,KMBT"];
+  const {
+    ready,
+    error: unset,
+    hold,
+    release,
+  } = useFaces(
     [
-      { family, weight: 600, text: letters },
       {
-        family: monoStack(),
-        weight: 700,
-        text: [
-          ...new Set(`${points.join("")}0123456789.,KMBT${prefix}${suffix}`),
-        ].join(""),
+        family,
+        weight: 600,
+        text: signs([title, period, ...rows.map((s) => s.name), ...figures]),
       },
+      { family: monoStack(), weight: 700, text: signs(figures) },
     ],
-    "Chart Race",
+    NAME,
   );
 
   // Once the preview stands still there is time for the finished picture.
   useEffect(() => {
     if (isRendering) return;
-    const timer = setTimeout(() => setRested(t), 250);
+    const timer = setTimeout(() => setRested(visit), 250);
     return () => clearTimeout(timer);
-  }, [t, isRendering]);
+  }, [visit, isRendering]);
   // Asked of the frame itself: the next one is quick again from its first drawing on.
-  const paused = rested === t;
+  const paused = rested === visit;
 
   const aspect = width / height;
   const dpr = isRendering
     ? window.devicePixelRatio
     : Math.min(1, 1280 / Math.max(width, height));
   const [w, h] = [Math.round(width * dpr), Math.round(height * dpr)];
-  const plan = useMemo(() => {
-    if (!ready || !race) return null;
-    const marked =
-      highlight === undefined
-        ? (race.final[0] ?? 0)
-        : rows.findIndex((s) => s.name === highlight);
-    const press = new Press(
-      (s) => `600 ${s}px ${family}`,
-      (s) => `700 ${s}px ${monoStack()}`,
-      isRendering && Math.max(w, h) > 1300,
-    );
-    const look = lookOf(
-      theme === "dark" ? "dark" : "light",
-      accent,
-      background,
-      rows,
-      race,
-      marked,
-    );
-    const write = writer(race.max, format, decimalsOf(rows), {
-      prefix,
-      suffix,
-    });
-    const scene = sceneOf(
-      race,
-      { title, period, times: points, names: rows.map((s) => s.name), write },
-      look,
-      press,
-      aspect,
-    );
-    return { press, scene };
+  const fine = isRendering && Math.max(w, h) > 1300;
+  // Without the colours, which may change from frame to frame.
+  const { plan, refused } = useMemo((): {
+    plan?: { press: Press; scene: Scene };
+    refused?: string;
+  } => {
+    if (!ready || !race) return {};
+    try {
+      const press = new Press(
+        (s) => `600 ${s}px ${family}`,
+        (s) => `700 ${s}px ${monoStack()}`,
+        fine,
+      );
+      const names = rows.map((s) => s.name);
+      const write = writer(race.max, format, decimalsOf(rows), {
+        prefix,
+        suffix,
+      });
+      return {
+        plan: {
+          press,
+          scene: sceneOf(
+            race,
+            { title, period, times: points, names, write },
+            press,
+            aspect,
+          ),
+        },
+      };
+    } catch (error) {
+      return { refused: reasonOf(error) };
+    }
   }, [
     ready,
     race,
     rows,
     points,
-    highlight,
     family,
-    isRendering,
-    w,
-    h,
-    theme,
-    accent,
-    background,
+    fine,
     format,
     prefix,
     suffix,
@@ -236,6 +234,26 @@ const Track = ({
     period,
     aspect,
   ]);
+  const scene = plan?.scene;
+  const dressed = useMemo(
+    () =>
+      race &&
+      scene?.dressed(
+        lookOf(
+          theme === "dark" ? "dark" : "light",
+          accent,
+          background,
+          rows,
+          race,
+          highlight === undefined
+            ? (race.final[0] ?? 0)
+            : rows.findIndex((s) => s.name === highlight),
+        ),
+      ),
+    [scene, race, rows, highlight, theme, accent, background],
+  );
+  const note =
+    wrong ?? (unset === undefined ? (refused ?? problem) : reasonOf(unset));
 
   useEffect(
     () => () => {
@@ -244,53 +262,56 @@ const Track = ({
     },
     [],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every new canvas is listened to
-  useEffect(() => {
-    const own = canvas.current;
-    const gone = () => {
-      if (!film.current) return;
-      if (again()) setLost((n) => n + 1);
-      else setProblem(LET_GO);
+  // The browser may say that the graphics card is gone, or a drawing may notice. Both lead to the same next canvas.
+  const renew = useCallback(() => {
+    const { canvas: told, falls, good } = held.current;
+    if (told === lost) return;
+    held.current = {
+      canvas: lost,
+      falls: good < 60 ? falls + 1 : 1,
+      good: 0,
     };
-    own?.addEventListener("webglcontextlost", gone);
-    return () => own?.removeEventListener("webglcontextlost", gone);
-  }, [lost, again]);
-  useEffect(() => {
-    if (wrong) release();
-  }, [wrong, release]);
+    film.current = null;
+    if (held.current.falls >= 5) return setProblem(LET_GO);
+    hold();
+    setLost(lost + 1);
+  }, [hold, lost]);
+  useLayoutEffect(() => {
+    const own = canvas.current;
+    if (!own || note) return;
+    own.addEventListener("webglcontextlost", renew);
+    return () => own.removeEventListener("webglcontextlost", renew);
+  }, [renew, note]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `warm` counts how often it looked whether the graphics card is ready
   useLayoutEffect(() => {
+    if (note) {
+      if (!isRendering) release();
+      return;
+    }
     const own = canvas.current;
-    if (!plan || !own || problem) return;
+    if (!plan || !dressed || !own) return;
+    let blank = false;
     const fail = (error: unknown) => {
       // A canvas the graphics card has let go of never draws again. A new one does.
       const gone = film.current
         ? film.current.film.lost
         : own.getContext("webgl2")?.isContextLost();
-      if (gone && again()) {
-        film.current = null;
-        return setLost(lost + 1);
-      }
-      const why = gone
-        ? LET_GO
-        : error instanceof Error
-          ? error.message
-          : String(error);
-      if (isRendering)
-        throw new Error(
-          film.current
-            ? `Chart Race: ${why}`
-            : `Chart Race needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts. ${why}`,
-        );
-      setProblem(why);
+      if (gone && !blank) return renew();
+      const why = reasonOf(error);
+      const text = film.current
+        ? why
+        : `this picture needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts. ${why}`;
+      // Before anything else: an error boundary around the scene would keep a thrown error to itself.
+      if (isRendering) return cancelRender(new Error(`${NAME}: ${text}`));
+      setProblem(text);
       release();
     };
     try {
-      if (film.current?.film.lost) film.current = null;
       const first = !film.current;
       film.current ??= { film: new Film(own), scene: null };
       const { film: camera } = film.current;
+      if (camera.lost) return renew();
       // The page goes on while the graphics card gets ready for its first picture.
       if (!isRendering && (first || !camera.ready)) {
         const timer = setTimeout(() => setWarm((n) => n + 1), 16);
@@ -303,12 +324,11 @@ const Track = ({
         film.current.scene = plan.scene;
       }
       const still = isRendering || paused;
-      const now = clamp(t * speed, 0, SECONDS);
-      const shutter = (0.5 * speed) / fps;
+      // The shutter is open for half a frame of the video, whatever its frame rate.
+      const { now, at } = exposure(t, speed, fps, 0.5, SECONDS);
       const shot = {
-        ...plan.scene.shot(now),
-        parts: (within: number) =>
-          plan.scene.parts(clamp(now + within * shutter, 0, SECONDS), now),
+        ...dressed.shot(now),
+        parts: (within: number) => dressed.parts(at(within), now),
         moving: still && now > START - 0.1 && now < START + RACE + 0.2,
       };
       const quick = { samples: 4, map: 2048, domes: 3 } as const;
@@ -326,7 +346,11 @@ const Track = ({
             });
             from += SLICE;
             if (from < FINE) next = requestAnimationFrame(more);
-            else held.current.good = 60;
+            else {
+              camera.finish(false);
+              held.current.good = 60;
+            }
+            if (camera.lost) renew();
           } catch (error) {
             fail(error);
           }
@@ -349,15 +373,23 @@ const Track = ({
       );
       held.current.good++;
       if (isRendering) {
-        camera.finish();
-        if (camera.lost) throw new Error(LET_GO);
+        camera.finish(true);
+        blank = camera.lost;
+        // Without this the frame would go out empty: the browser shows nothing of what a new canvas draws in it.
+        if (blank) throw new Error(EMPTY);
       }
+      if (camera.lost) return renew();
+      if (isRendering)
+        return camera.settle(release, (error) =>
+          cancelRender(new Error(`${NAME}: ${reasonOf(error)}`)),
+        );
       release();
     } catch (error) {
       fail(error);
     }
   }, [
     plan,
+    dressed,
     t,
     speed,
     w,
@@ -366,16 +398,17 @@ const Track = ({
     samples,
     paused,
     isRendering,
-    problem,
-    lost,
+    note,
     warm,
+    renew,
     release,
-    again,
+    cancelRender,
   ]);
 
-  const says = wrong ?? problem;
   return (
-    <AbsoluteFill style={{ background: background ?? sceneStyle(theme).room }}>
+    <AbsoluteFill
+      style={{ backgroundColor: background ?? sceneStyle(theme).room }}
+    >
       <canvas
         key={lost}
         ref={canvas}
@@ -383,21 +416,39 @@ const Track = ({
         height={h}
         style={{ width: "100%", height: "100%", display: "block" }}
       />
-      {says ? (
-        <AbsoluteFill
-          style={{
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "8%",
-            textAlign: "center",
-            font: `500 ${Math.round(Math.min(width, height) / 26)}px ${family}`,
-            color: sceneStyle(theme).text.main,
-            background: background ?? sceneStyle(theme).room,
-          }}
-        >
-          Chart Race: {says}
-        </AbsoluteFill>
-      ) : null}
+      {note ? <Notice theme={theme}>{note}</Notice> : null}
+    </AbsoluteFill>
+  );
+};
+
+/** What the preview shows in place of a picture. A render stops with the same words, whatever stands around the scene. */
+const Notice = ({
+  theme,
+  children,
+}: {
+  theme: SceneTheme;
+  children: string;
+}) => {
+  const { width } = useSceneConfig();
+  const { isRendering } = useRemotionEnvironment();
+  const { cancelRender } = useDelayRender();
+  if (isRendering) cancelRender(new Error(`${NAME}: ${children}`));
+  const style = sceneStyle(theme);
+  return (
+    <AbsoluteFill
+      style={{
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "8%",
+        background: style.room,
+        color: style.text.main,
+        font: `500 ${Math.max(16, width / 48)}px/1.45 system-ui, sans-serif`,
+        textAlign: "center",
+      }}
+    >
+      <div>
+        {NAME}: {children}
+      </div>
     </AbsoluteFill>
   );
 };

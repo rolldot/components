@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useDelayRender, useRemotionEnvironment } from "remotion";
+import { graphemes } from "./check";
 
 const GENERIC = /^(system-ui|(ui-)?(sans-serif|serif|monospace))$/;
 /** A family name as it is written in CSS. */
@@ -12,85 +13,129 @@ const pen = () => {
   return c;
 };
 
-/** Whether the browser sets this text in this typeface by now, loaded or installed. */
-const has = (family: string, weight: number, text = "iiiiiiii") => {
-  const c = pen();
-  const first = family.split(",")[0];
-  const [a, b] = ["monospace", "serif"].map((rest) => {
-    c.font = `${weight} 100px ${first}, ${rest}`;
-    return c.measureText(text).width;
-  });
-  return a === b;
-};
-
 export type Face = { family: string; weight: number; text: string };
 
+const bare = (name: string) => name.trim().replace(/^["']|["']$/g, "");
+
 /**
- * Holds the render from the first moment until `release` is called, which is when the picture has been drawn.
- * `ready` changes once every typeface is there: the text has to be printed again with it.
+ * Whether the family itself is there: registered by a stylesheet, or installed on this computer.
+ * An installed one sets a letter alike in front of two fallbacks that disagree about it.
  */
+const arrived = (c: CanvasRenderingContext2D, face: Face) => {
+  const first = face.family.split(",")[0].trim();
+  const named = Array.from(document.fonts).some(
+    (f) => bare(f.family) === bare(first),
+  );
+  if (named || GENERIC.test(first)) return true;
+  const widths = (stack: string) => {
+    c.font = `${face.weight} 100px ${stack}`;
+    return graphemes(face.text).map((letter) => c.measureText(letter).width);
+  };
+  const [mono, serif] = [widths("monospace"), widths("serif")];
+  const [a, b] = [widths(`${first}, monospace`), widths(`${first}, serif`)];
+  const telling = mono.flatMap((w, i) => (w === serif[i] ? [] : [i]));
+  return !telling.length || telling.some((i) => a[i] === b[i]);
+};
+
+/**
+ * Load the files these letters need: all of them are there, some, or none because a request failed.
+ * "some" means a plain letter is without a file, which may be on its second attempt. An emoji no
+ * file covers is set in a fallback, and that is the same one every time.
+ */
+const load = async (faces: readonly Face[]) => {
+  const whole = async ({ family, weight, text }: Face) => {
+    const font = `${weight} 100px ${family}`;
+    await document.fonts.load(font, text);
+    const first = bare(family.split(",")[0]);
+    if (!Array.from(document.fonts).some((f) => bare(f.family) === first))
+      return true;
+    const plain = graphemes(text).filter((l) => /[!-\u024f]/.test(l));
+    const found = await Promise.all(
+      plain.map((l) => document.fonts.load(font, l)),
+    );
+    return found.every((files) => files.length > 0);
+  };
+  try {
+    return (await Promise.all(faces.map(whole))).every(Boolean)
+      ? "all"
+      : "some";
+  } catch {
+    return "none";
+  }
+};
+
+const LIMIT = 20_000;
+const sleep = (ms: number) => new Promise((next) => setTimeout(next, ms));
+
+/** Hold the export until both the type and the first WebGL frame are ready. */
 export const useFaces = (faces: readonly Face[], scene: string) => {
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const { isRendering } = useRemotionEnvironment();
   const waiting = useRef<number | null>(null);
-  const [ready, setReady] = useState<{ key: string; whole: boolean } | null>(
+  const hold = useCallback(() => {
+    waiting.current ??= delayRender(`${scene} is preparing fonts and WebGL.`);
+  }, [delayRender, scene]);
+  const release = useCallback(() => {
+    if (waiting.current !== null) continueRender(waiting.current);
+    waiting.current = null;
+  }, [continueRender]);
+  const holding = useCallback(() => waiting.current !== null, []);
+  // A new object prints the text again when the typeface replaces its fallback.
+  const [result, setResult] = useState<{ key: string; error?: string } | null>(
     null,
   );
   const key = JSON.stringify(faces);
   useLayoutEffect(() => {
     let live = true;
-    waiting.current ??= delayRender(
-      `${scene} is waiting for its picture. Without a graphics card this takes minutes: render with --gl=angle`,
-    );
-    const wanted = JSON.parse(key) as Face[];
+    hold();
     const wait = async () => {
+      const wanted = JSON.parse(key) as Face[];
       const start = Date.now();
+      const c = pen();
       let shown = false;
       while (live) {
-        await Promise.race([
-          Promise.all(
-            wanted.map((f) =>
-              document.fonts
-                .load(`${f.weight} 100px ${f.family}`, f.text)
-                .catch(() => []),
-            ),
-          ),
-          new Promise((next) => setTimeout(next, 1000)),
-        ]);
+        const age = Date.now() - start;
+        const missing = wanted.find((f) => !arrived(c, f));
+        // A request that hangs may hold the picture only so long.
+        const patience = (isRendering ? LIMIT : 1500) - age;
+        const files = missing
+          ? "none"
+          : await Promise.race([
+              load(wanted),
+              sleep(Math.max(patience, 500)).then(() => "none"),
+            ]);
         if (!live) return;
         const late = Date.now() - start;
-        // A sign the typeface does not have comes from another one. That is no reason to wait for ever.
-        const missing = wanted.find(
-          (f) =>
-            !has(f.family, f.weight) ||
-            (late < 3000 && !has(f.family, f.weight, f.text)),
-        );
-        if (!missing) return setReady({ key, whole: true });
-        if (isRendering && late > 20_000)
-          return cancelRender(
-            new Error(
-              `${scene}: the typeface ${missing.family} did not arrive. Load it before you use it and check how its name is written.`,
-            ),
+        if (files === "all" || (files === "some" && late >= LIMIT))
+          return setResult({ key });
+        if (isRendering && late >= LIMIT)
+          throw new Error(
+            `The typeface ${(missing ?? wanted[0]).family} did not arrive within 20 seconds. Load it before the scene renders, or check the name in fontFamily.`,
           );
-        // The preview starts with whatever stands in for it and looks again.
-        if (!isRendering && late > 1500 && !shown) {
+        // The preview shows the fallback and prints again once the typeface is there.
+        if (!isRendering && late >= 1500 && !shown) {
           shown = true;
-          setReady({ key, whole: false });
+          setResult({ key });
         }
-        await new Promise((next) => setTimeout(next, shown ? 500 : 40));
+        await sleep(shown ? 500 : 40);
       }
     };
-    void wait();
+    wait().catch((error) => {
+      if (live)
+        setResult({
+          key,
+          error: error instanceof Error ? error.message : String(error),
+        });
+    });
     return () => {
       live = false;
+      release();
     };
-  }, [key, scene, isRendering, delayRender, cancelRender]);
-  const release = useCallback(() => {
-    if (waiting.current !== null) continueRender(waiting.current);
-    waiting.current = null;
-  }, [continueRender]);
-  useLayoutEffect(() => release, [release]);
-  return { ready: ready?.key === key ? ready : null, release };
+  }, [key, isRendering, hold, release]);
+  const current = result?.key === key ? result : null;
+  const error = current?.error;
+  if (error && isRendering) cancelRender(new Error(`${scene}: ${error}`));
+  return { ready: error ? null : current, error, hold, release, holding };
 };
 
 export type Printed = {

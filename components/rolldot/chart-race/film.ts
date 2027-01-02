@@ -9,6 +9,8 @@ import {
   type M4,
   mul,
   norm,
+  shuffled,
+  smallest,
   spread,
   sub,
   type V3,
@@ -317,10 +319,11 @@ precision highp float; in vec2 vUv; uniform sampler2D uTex; uniform float uGain;
 void main(){ o = texture(uTex, vUv) * uGain; }`;
 /** From light to the picture: a little glow of the lens, darker corners, and a curve that only bends what is brighter than paper. */
 const DEVELOP = `#version 300 es
-precision highp float; in vec2 vUv; uniform sampler2D uTex, uGlow; uniform vec4 uForm; uniform float uGain; out vec4 o;
+precision highp float; in vec2 vUv; uniform sampler2D uTex, uGlow; uniform float uLast; uniform vec4 uForm; uniform float uGain; out vec4 o;
 float speckle(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x+q.y)*q.z); }
 vec4 cubic(float v){ vec4 n = vec4(1,2,3,4) - v, s = n*n*n; float y = s.y - 4.*s.x, z = s.z - 4.*s.y + 6.*s.x; return vec4(s.x, y, z, 6. - s.x - y - z)/6.; }
-vec3 wide(float l){
+vec3 wide(float level){
+  float l = min(level, uLast);
   vec2 size = vec2(textureSize(uGlow, int(l))), p = vUv*size - .5, f = fract(p); p -= f;
   vec4 x = cubic(f.x), y = cubic(f.y), c = p.xxyy + vec2(-.5, 1.5).xyxy, s = vec4(x.xz + x.yw, y.xz + y.yw), q = (c + vec4(x.yw, y.yw)/s) / size.xxyy;
   float sx = s.x/(s.x+s.y), sy = s.z/(s.z+s.w);
@@ -407,6 +410,18 @@ type Maps = {
 
 const FLOATS = 16 + 7 * 4;
 
+/** The browser shows nothing of what a new canvas draws in the same frame, so an export stops here. */
+export const EMPTY =
+  "the graphics card let go of the picture while it was drawn. Render again with a lower --concurrency.";
+
+/** Calls back once the browser has refreshed the page twice. Returns how to call that off. */
+const refreshed = (go: () => void) => {
+  let next = requestAnimationFrame(() => {
+    next = requestAnimationFrame(go);
+  });
+  return () => cancelAnimationFrame(next);
+};
+
 /** Films bodies on a canvas. A picture depends on nothing but the shot it is given. */
 export class Film {
   private readonly gl: WebGL2RenderingContext;
@@ -425,6 +440,18 @@ export class Film {
   private readonly sum: number;
   private maps: Maps | null = null;
   private checked = false;
+
+  /** The last picture read back as empty. */
+  private empty = false;
+  private seen = false;
+  private taken: {
+    w: number;
+    h: number;
+    sum: WebGLTexture;
+    bloom: number;
+    vignette: number;
+    gain: number;
+  } | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", {
@@ -505,6 +532,8 @@ export class Film {
     };
   }
 
+  /** After ten seconds nobody asks any more. The first shot then waits for the graphics card itself. */
+  private readonly patience = performance.now() + 10_000;
   /**
    * Whether the graphics card has finished reading what it is told to do. It does that beside the page, so a preview
    * asks again a little later instead of waiting. The first shot waits by itself.
@@ -515,6 +544,8 @@ export class Film {
     return (
       this.checked ||
       !beside ||
+      gl.isContextLost() ||
+      performance.now() > this.patience ||
       Object.values(this.programs).every(({ p }) =>
         gl.getProgramParameter(p, beside.COMPLETION_STATUS_KHR),
       )
@@ -528,7 +559,7 @@ export class Film {
       const why = (gl.getAttachedShaders(p) ?? [])
         .map((s) => gl.getShaderInfoLog(s))
         .join(" ");
-      throw new Error(`Shader: ${gl.getProgramInfoLog(p)} ${why}`);
+      throw this.broken(`${gl.getProgramInfoLog(p)} ${why}`);
     }
     this.checked = true;
   }
@@ -594,7 +625,7 @@ export class Film {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sheets[slot]);
     gl.texStorage3D(
       gl.TEXTURE_2D_ARRAY,
-      Math.floor(Math.log2(Math.max(w, h))) + 1,
+      smallest(w, h) + 1,
       gl.R8,
       w,
       h,
@@ -760,7 +791,7 @@ export class Film {
     }
     return [...groups].flatMap(([name, group]) => {
       const m = this.meshes.get(name);
-      if (!m) return [];
+      if (!m) throw new Error(`There is no body called "${name}".`);
       const d = new Float32Array(group.length * FLOATS);
       group.forEach((p, k) => {
         const ink = p.ink ?? p.colour;
@@ -813,7 +844,7 @@ export class Film {
   ) {
     const { gl } = this;
     if (!this.checked) this.check();
-    const { main, deep, develop } = this.programs;
+    const { main, deep } = this.programs;
     const samples = Math.max(1, Math.round(q.samples));
     const pass = this.target("pass", w, h, gl.RGBA16F, true);
     const sum = this.target("sum", w, h, this.sum);
@@ -918,8 +949,8 @@ export class Film {
         bodies = this.load(parts((i + 0.5) / samples - 0.5));
       // Each of these runs through its own row of numbers, in its own order, so that none follows another.
       const [jx, jy] = spread(i, 1);
-      const [la, lb] = spread((i * 73) % samples, 2);
-      const [oa, ob] = spread((i * 29) % samples, 3);
+      const [la, lb] = spread(shuffled(i, samples, 73), 2);
+      const [oa, ob] = spread(shuffled(i, samples, 29), 3);
 
       const from = add(
         lamp.at,
@@ -951,11 +982,11 @@ export class Film {
       shade(maps.fbos[0], maps.size, lampSee);
       const domes = Array.from({ length: q.domes }, (_, k) => {
         // All around, evenly: a spiral from the top to the bottom.
-        const n = i * q.domes + k;
         const all = samples * q.domes;
-        const y = 1 - (2 * (((n * 61) % all) + 0.5)) / all;
+        const n = shuffled(i * q.domes + k, all, 61);
+        const y = 1 - (2 * (n + 0.5)) / all;
         const r = Math.sqrt(1 - y * y);
-        const a = ((n * 61) % all) * 2.3999632;
+        const a = n * 2.3999632;
         const to: V3 = [r * Math.cos(a), y, r * Math.sin(a)];
         const eye = add(lamp.aim, mul(to, lamp.cover * 2));
         const see = beam(
@@ -1037,16 +1068,23 @@ export class Film {
       return;
     }
 
-    const glow = this.target(
-      "glow",
-      w,
-      h,
-      gl.RGBA16F,
-      false,
-      Math.floor(Math.log2(Math.max(w, h))) + 1,
-    );
+    this.taken = { w, h, sum: sum.tex, bloom, vignette, gain };
+    this.show();
+  }
+
+  /** Puts what was filmed on the canvas. Costs next to nothing, so it can be done again. */
+  show() {
+    const { gl } = this;
+    const taken = this.taken;
+    if (!taken) return;
+    const { w, h, sum, bloom, vignette, gain } = taken;
+    const { develop } = this.programs;
+    gl.disable(gl.DEPTH_TEST);
+    gl.activeTexture(gl.TEXTURE6);
+    const last = smallest(w, h);
+    const glow = this.target("glow", w, h, gl.RGBA16F, false, last + 1);
     gl.bindFramebuffer(gl.FRAMEBUFFER, glow.fbo);
-    this.copy(sum.tex, 1);
+    this.copy(sum, 1);
     gl.bindTexture(gl.TEXTURE_2D, glow.tex);
     gl.generateMipmap(gl.TEXTURE_2D);
 
@@ -1054,8 +1092,9 @@ export class Film {
     gl.viewport(0, 0, w, h);
     this.wield(develop);
     gl.uniform1i(develop.u("uGlow"), 6);
+    gl.uniform1f(develop.u("uLast"), last);
     gl.activeTexture(gl.TEXTURE7);
-    gl.bindTexture(gl.TEXTURE_2D, sum.tex);
+    gl.bindTexture(gl.TEXTURE_2D, sum);
     gl.uniform1i(develop.u("uTex"), 7);
     gl.uniform4f(
       develop.u("uForm"),
@@ -1071,17 +1110,49 @@ export class Film {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  /** Waits until the picture is really there. */
-  finish() {
+  /** A shader that fails without a word: the graphics card is gone and the browser has not said so yet. */
+  private broken(log: string) {
+    this.empty = !log.trim();
+    return new Error(`Shader: ${log}`);
+  }
+
+  /** Throws what the graphics card has to say against the picture. With `wait` it is really there afterwards. */
+  finish(wait: boolean) {
     const { gl } = this;
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    if (wait) {
+      const pixel = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      // The picture has no transparent pixel. One that reads as empty was never drawn, and the browser
+      // only says so after this frame has been handed over.
+      this.empty = pixel[3] === 0;
+    }
     const error = gl.getError();
     if (error && error !== gl.CONTEXT_LOST_WEBGL)
       throw new Error(`WebGL error ${error}`);
   }
 
+  /**
+   * Hands over the first picture of an export. When the graphics card has started anew before this canvas was there,
+   * the browser leaves that picture out without a word and takes the next one. So it is put up twice, two refreshes
+   * apart. Returns how to call that off.
+   */
+  settle(done: () => void, fail: (error: unknown) => void) {
+    if (this.seen) return done();
+    return refreshed(() => {
+      try {
+        this.show();
+        this.finish(true);
+        if (this.lost) throw new Error(EMPTY);
+        this.seen = true;
+        done();
+      } catch (error) {
+        fail(error);
+      }
+    });
+  }
+
   get lost() {
-    return this.gl.isContextLost();
+    return this.empty || this.gl.isContextLost();
   }
 
   dispose() {

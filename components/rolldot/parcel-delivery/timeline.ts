@@ -25,7 +25,7 @@ export const parcelDeliveryTimeline = defineTimeline<
     id: "exit",
     label: "Exit",
     start: 101,
-    length: 19,
+    length: 20,
     lane: "Parcel Delivery",
     follows: "label",
   },

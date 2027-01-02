@@ -23,7 +23,8 @@ export const productSpotlightTimeline = defineTimeline<
     id: "drift",
     label: "Drift",
     start: 72,
-    length: 48,
+    // The drift is done at 120. `exit` runs until 124, and the scene has to last as long.
+    length: 52,
     lane: "Product Spotlight",
     follows: "reveal",
   },

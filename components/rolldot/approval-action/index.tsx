@@ -11,6 +11,7 @@ import {
   useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
+import { DESK, Desk, initialsOf, SEALS } from "./desk";
 import {
   type ApprovalActionId,
   approvalActionTimeline,
@@ -20,7 +21,7 @@ import {
 export interface ApprovalActionProps extends ProductMotionProps {
   /** Draws only the panel, without stage background or pointer, to place it in your own layout. */
   inline?: boolean;
-  /** Panel width in pixels, before scaling. Below 660, only first names are shown. */
+  /** Panel width in pixels, before scaling. The filmed card stays at 520 or more, the flat panel shows only first names below 660. */
   width?: number;
   /** Email recipient names, all counted but only three shown. An empty list shows example names. */
   recipients?: string[];
@@ -47,7 +48,7 @@ export function ApprovalAction(props: ApprovalActionProps) {
     ...props,
     accent,
     ink: props.ink ?? (dark ? "#faf8f3" : "#1a1918"),
-    background: props.background ?? (dark ? "#10100f" : "#eae8e3"),
+    background: props.background ?? (inline ? undefined : DESK[dark ? 0 : 1]),
   });
   const { frame, length, color } = scene;
   const tl = useTimeline(approvalActionTimeline, props, length, props.timing);
@@ -83,6 +84,44 @@ export function ApprovalAction(props: ApprovalActionProps) {
     ],
     frame,
   );
+  const title = (
+    <>
+      <svg
+        aria-hidden="true"
+        width="1.08em"
+        height="1.08em"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={accent}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        style={{ flexShrink: 0 }}
+      >
+        <rect x="2" y="4" width="20" height="16" rx="4" />
+        <path d="m3 6 9 7 9-7" />
+      </svg>
+      <span style={motionClip}>
+        {count} personalized {noun}
+      </span>
+    </>
+  );
+  const receipt = approved ? `${count} ${noun} sent` : "No emails sent";
+  // Alone in its frame the request is a card on a desk. Inline or on a transparent background it is part of another
+  // picture: the bare panel, flat and still.
+  if (!inline && props.background !== "transparent")
+    return (
+      <Desk
+        scene={scene}
+        recipients={recipients}
+        title={title}
+        receipt={receipt}
+        approved={approved}
+        approveTarget={approveTarget}
+        click={click}
+        result={result}
+        width={width}
+      />
+    );
   return (
     <ProductStage
       scene={scene}
@@ -150,11 +189,6 @@ export function ApprovalAction(props: ApprovalActionProps) {
           <span>To</span>
           {recipients.slice(0, 3).map((name, i) => {
             const words = name.trim().split(/\s+/);
-            const initials = words
-              .slice(0, 2)
-              .map((word) => Array.from(word)[0])
-              .join("")
-              .toUpperCase();
             return (
               <div
                 key={i}
@@ -176,10 +210,10 @@ export function ApprovalAction(props: ApprovalActionProps) {
                     fontWeight: 650,
                     fontSize: compact ? 12 : 15,
                     color: "#27231f",
-                    background: ["#f6c2aa", "#c6d6db", "#e0d7b6"][i],
+                    background: SEALS[i],
                   }}
                 >
-                  {initials}
+                  {initialsOf(name)}
                 </span>
                 <span style={motionClip}>{compact ? words[0] : name}</span>
               </div>
@@ -279,7 +313,7 @@ export function ApprovalAction(props: ApprovalActionProps) {
                   strokeDashoffset={1 - reveal}
                 />
               </svg>
-              {approved ? `${count} ${noun} sent` : "No emails sent"}
+              {receipt}
             </div>
           )}
         </div>

@@ -6,7 +6,7 @@ license: MIT
 
 # Remotion product video
 
-[Rolldot](https://rolldot.dev) has 89 Remotion components and 9 complete films for software videos. They are free, MIT-licensed and arrive as React source. No account or API key.
+[Rolldot](https://rolldot.dev) has 91 Remotion components and 9 complete films for software videos. They are free, MIT-licensed and arrive as React source. No account or API key.
 
 It covers interfaces in motion. For captions, voiceover, maps or talking-head footage, use the [Remotion skills](https://www.remotion.dev/docs/agents/skills) instead.
 

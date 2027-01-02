@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AbsoluteFill, Internals, useRemotionEnvironment } from "remotion";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  AbsoluteFill,
+  Internals,
+  useDelayRender,
+  useRemotionEnvironment,
+} from "remotion";
 import {
   SCENE_FPS,
-  useCompositionFrames,
   useSceneConfig,
   useSceneFrame,
+  useSceneFrameCount,
 } from "@/lib/rolldot/frame-rate";
 import { SCENE_FONT, useSceneFont } from "@/lib/rolldot/scene-font";
 import {
@@ -17,9 +29,10 @@ import {
   sceneStyle,
   useSceneMono,
 } from "@/lib/rolldot/scene-style";
-import { Film, SECOND_SHEET } from "./film";
+import { graphemes, reasonOf, troubleWith } from "./check";
+import { EMPTY, Film, SECOND_SHEET } from "./film";
 import { type FlipWheelEntry, leavesFor } from "./history";
-import { clamp } from "./math";
+import { clamp, exposure } from "./math";
 import { familyOf, measure, type Printed, printPage, useFaces } from "./print";
 import { flipWheelSample } from "./sample";
 import {
@@ -69,6 +82,10 @@ export type FlipWheelProps = {
   /** Pictures averaged into every rendered frame. More is smoother and slower. */
   samples?: number;
 };
+
+const NAME = "Flip Wheel";
+const LET_GO =
+  "the graphics card keeps letting go of the picture. Close other tabs that draw a lot, or render with --concurrency=1.";
 
 /** A plain number from 10,000 on gets its commas. Below that it may be a year. */
 const written = (value: string | number) =>
@@ -193,8 +210,11 @@ const Wheel = ({
   speed,
   delay,
   samples,
-}: Required<Omit<FlipWheelProps, "history" | "from" | "background">> &
-  Pick<FlipWheelProps, "history" | "from" | "background">) => {
+}: Required<Omit<FlipWheelProps, "value" | "history" | "from" | "background">> &
+  Pick<FlipWheelProps, "history" | "background"> & {
+    value: string;
+    from?: string;
+  }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const film = useRef<{
     film: Film;
@@ -202,21 +222,21 @@ const Wheel = ({
     print: Plan | null;
   } | null>(null);
   const { width, height } = useSceneConfig();
-  // The shutter is open for half a frame of the video, whatever its frame rate.
-  const fps = useCompositionFrames()(SCENE_FPS);
+  // The frame rate of the video, for the shutter. Everything else counts at 30.
+  const fps = SCENE_FPS / useSceneFrameCount()(1);
   const t = (useSceneFrame() - delay) / 30;
   const { isRendering } = useRemotionEnvironment();
+  const { cancelRender } = useDelayRender();
   const [problem, setProblem] = useState<string | null>(null);
-  const [rested, setRested] = useState<number | null>(null);
+  // Who comes back to a moment has not rested there yet.
+  const visit = useMemo(() => ({ t }), [t]);
+  const [rested, setRested] = useState<typeof visit | null>(null);
   const [lost, setLost] = useState(0);
+  // A laptop that wakes up may lose its picture now and then. Five times without a good stretch in between means it cannot hold it.
+  const held = useRef({ canvas: -1, falls: 0, good: 0 });
   const list = JSON.stringify([
-    ...leavesFor(
-      written(value),
-      FALLS,
-      from === undefined || from === "" ? undefined : written(from),
-      history,
-    ),
-    { value: written(value), date },
+    ...leavesFor(value, FALLS, from, history),
+    { value, date },
   ]);
   const entries = useMemo(() => JSON.parse(list) as FlipWheelEntry[], [list]);
   const dated = entries.some((e) => e.date);
@@ -225,36 +245,43 @@ const Wheel = ({
   useSceneMono(dated ? SCENE_MONO : "monospace");
   const family = familyOf(fontFamily);
   const signs = (texts: (string | undefined)[]) =>
-    [...new Set(texts.join(""))].join("");
-  const { ready, release } = useFaces(
+    [...new Set(texts.flatMap((text) => graphemes(text ?? "")))]
+      .join("")
+      .trim();
+  const {
+    ready,
+    error: unset,
+    hold,
+    release,
+  } = useFaces(
     [
       {
         family,
         weight: fontWeight,
         text: signs(entries.map((e) => e.value)) || "0",
       },
-      { family, weight: 600, text: brand || "a" },
+      { family, weight: 600, text: signs([brand]) || "a" },
       ...(dated
         ? [
             {
               family: monoStack(),
               weight: 500,
-              text: signs(entries.map((e) => e.date)),
+              text: signs(entries.map((e) => e.date)) || "0",
             },
           ]
         : []),
     ],
-    "Flip Wheel",
+    NAME,
   );
 
   // Once the preview stands still there is time for the finished picture.
   useEffect(() => {
     if (isRendering) return;
-    const timer = setTimeout(() => setRested(t), 250);
+    const timer = setTimeout(() => setRested(visit), 250);
     return () => clearTimeout(timer);
-  }, [t, isRendering]);
+  }, [visit, isRendering]);
   // Asked of the frame itself: the next one is quick again from its first drawing on.
-  const paused = rested === t;
+  const paused = rested === visit;
 
   const aspect = width / height;
   const dpr = isRendering
@@ -262,25 +289,32 @@ const Wheel = ({
     : Math.min(1, 1280 / Math.max(width, height));
   const [w, h] = [Math.round(width * dpr), Math.round(height * dpr)];
   const fine = Math.min(2048, Math.max(w, h) * 1.1 > 1100 ? 2048 : 1024);
-  const print = useMemo(
-    () =>
-      ready
-        ? plan(
-            entries,
-            brand,
-            aspect,
-            fine,
-            (s) => `${fontWeight} ${s}px ${family}`,
-            (s) => `600 ${s}px ${family}`,
-            (s) => `500 ${s}px ${monoStack()}`,
-          )
-        : null,
-    [ready, entries, brand, aspect, fine, family, fontWeight],
-  );
+  const { print, refused } = useMemo((): {
+    print?: Plan;
+    refused?: string;
+  } => {
+    if (!ready) return {};
+    try {
+      return {
+        print: plan(
+          entries,
+          brand,
+          aspect,
+          fine,
+          (s) => `${fontWeight} ${s}px ${family}`,
+          (s) => `600 ${s}px ${family}`,
+          (s) => `500 ${s}px ${monoStack()}`,
+        ),
+      };
+    } catch (error) {
+      return { refused: reasonOf(error) };
+    }
+  }, [ready, entries, brand, aspect, fine, family, fontWeight]);
   const look = useMemo(
     () => lookOf(theme === "dark" ? "dark" : "light", accent, background),
     [theme, accent, background],
   );
+  const note = unset === undefined ? (refused ?? problem) : reasonOf(unset);
 
   useEffect(
     () => () => {
@@ -290,27 +324,43 @@ const Wheel = ({
     [],
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every new canvas is listened to
-  useEffect(() => {
-    const own = canvas.current;
-    const gone = () => {
-      if (film.current) setLost((n) => n + 1);
+  // The browser may say that the graphics card is gone, or a drawing may notice. Both lead to the same next canvas.
+  const renew = useCallback(() => {
+    const { canvas: told, falls, good } = held.current;
+    if (told === lost) return;
+    held.current = {
+      canvas: lost,
+      falls: good < 60 ? falls + 1 : 1,
+      good: 0,
     };
-    own?.addEventListener("webglcontextlost", gone);
-    return () => own?.removeEventListener("webglcontextlost", gone);
-  }, [lost]);
+    film.current = null;
+    if (held.current.falls >= 5) return setProblem(LET_GO);
+    hold();
+    setLost(lost + 1);
+  }, [hold, lost]);
+  useLayoutEffect(() => {
+    const own = canvas.current;
+    if (!own || note) return;
+    own.addEventListener("webglcontextlost", renew);
+    return () => own.removeEventListener("webglcontextlost", renew);
+  }, [renew, note]);
 
   useLayoutEffect(() => {
-    if (!print || !canvas.current || problem) return;
+    if (note) {
+      if (!isRendering) release();
+      return;
+    }
+    if (!print || !canvas.current) return;
+    let blank = false;
     try {
       const meshes = JSON.stringify(print.size);
-      if (film.current?.film.lost) film.current = null;
       film.current ??= {
         film: new Film(canvas.current),
         meshes: "",
         print: null,
       };
       const { film: camera } = film.current;
+      if (camera.lost) return renew();
       if (film.current.meshes !== meshes) {
         camera.build(wheelMeshes(print.size));
         film.current.meshes = meshes;
@@ -332,20 +382,15 @@ const Wheel = ({
         film.current.print = print;
       }
       const still = isRendering || paused;
-      const now = clamp(t * speed, 0, SECONDS);
-      const shutter = (0.5 * speed) / fps;
+      // The shutter is open for half a frame of the video, whatever its frame rate.
+      const { now, at, moving } = exposure(t, speed, fps, 0.5, SECONDS);
       camera.shoot(
         {
           lens: lensAt(now, { size: print.size, aspect, scale }),
           ...look,
           parts: (within) =>
-            wheelParts(
-              clamp(now + within * shutter, 0, SECONDS),
-              print.size,
-              look.paint,
-              print.leaf,
-            ),
-          moving: still && now < SETTLED,
+            wheelParts(at(within), print.size, look.paint, print.leaf),
+          moving: still && moving && now < SETTLED,
         },
         w,
         h,
@@ -355,22 +400,30 @@ const Wheel = ({
           domes: still ? 2 : 3,
         },
       );
-      if (isRendering) camera.finish();
+      if (still) camera.finish(isRendering);
+      blank = isRendering && camera.lost;
+      // Without this the frame would go out empty: the browser shows nothing of what a new canvas draws in it.
+      if (blank) throw new Error(EMPTY);
+      if (camera.lost) return renew();
+      held.current.good = paused ? 60 : held.current.good + 1;
+      if (isRendering)
+        return camera.settle(release, (error) =>
+          cancelRender(new Error(`${NAME}: ${reasonOf(error)}`)),
+        );
       release();
     } catch (error) {
       // A canvas the graphics card has let go of never draws again. A new one does.
       const gone = film.current
         ? film.current.film.lost
         : canvas.current.getContext("webgl2")?.isContextLost();
-      if (gone && lost < 5) return setLost(lost + 1);
-      const why = error instanceof Error ? error.message : String(error);
-      if (isRendering)
-        throw new Error(
-          film.current
-            ? `Flip Wheel: ${why}`
-            : `Flip Wheel needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts. ${why}`,
-        );
-      setProblem(why);
+      if (gone && !blank) return renew();
+      const why = reasonOf(error);
+      const text = film.current
+        ? why
+        : `this picture needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts. ${why}`;
+      // Before anything else: an error boundary around the scene would keep a thrown error to itself.
+      if (isRendering) return cancelRender(new Error(`${NAME}: ${text}`));
+      setProblem(text);
       release();
     }
   }, [
@@ -386,13 +439,16 @@ const Wheel = ({
     samples,
     paused,
     isRendering,
-    problem,
-    lost,
+    note,
+    renew,
     release,
+    cancelRender,
   ]);
 
   return (
-    <AbsoluteFill style={{ background: background ?? sceneStyle(theme).room }}>
+    <AbsoluteFill
+      style={{ backgroundColor: background ?? sceneStyle(theme).room }}
+    >
       <canvas
         key={lost}
         ref={canvas}
@@ -400,18 +456,39 @@ const Wheel = ({
         height={h}
         style={{ width: "100%", height: "100%", display: "block" }}
       />
-      {problem ? (
-        <AbsoluteFill
-          style={{
-            alignItems: "center",
-            justifyContent: "center",
-            font: `500 28px ${family}`,
-            color: sceneStyle(theme).text.main,
-          }}
-        >
-          Flip Wheel: {problem}
-        </AbsoluteFill>
-      ) : null}
+      {note ? <Notice theme={theme}>{note}</Notice> : null}
+    </AbsoluteFill>
+  );
+};
+
+/** What the preview shows in place of a picture. A render stops with the same words, whatever stands around the scene. */
+const Notice = ({
+  theme,
+  children,
+}: {
+  theme: SceneTheme;
+  children: string;
+}) => {
+  const { width } = useSceneConfig();
+  const { isRendering } = useRemotionEnvironment();
+  const { cancelRender } = useDelayRender();
+  if (isRendering) cancelRender(new Error(`${NAME}: ${children}`));
+  const style = sceneStyle(theme);
+  return (
+    <AbsoluteFill
+      style={{
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "8%",
+        background: style.room,
+        color: style.text.main,
+        font: `500 ${Math.max(16, width / 48)}px/1.45 system-ui, sans-serif`,
+        textAlign: "center",
+      }}
+    >
+      <div>
+        {NAME}: {children}
+      </div>
     </AbsoluteFill>
   );
 };
@@ -437,13 +514,18 @@ export const FlipWheel = ({
   const sample = value === undefined ? flipWheelSample : undefined;
   // Exporting only the sound skips the picture, and nothing would end the wait for it.
   if (!Internals.useVideoEnabled()) return null;
+  const said = {
+    value: written(value ?? flipWheelSample.value),
+    from: from === undefined || from === "" ? undefined : written(from),
+    brand: brand ?? sample?.brand ?? "",
+    date: date ?? sample?.date ?? "",
+    history,
+  };
+  const trouble = troubleWith(said);
+  if (trouble) return <Notice theme={theme}>{trouble}</Notice>;
   return (
     <Wheel
-      value={value ?? flipWheelSample.value}
-      history={history}
-      from={from}
-      brand={brand ?? sample?.brand ?? ""}
-      date={date ?? sample?.date ?? ""}
+      {...said}
       accent={accent}
       theme={theme}
       background={background}

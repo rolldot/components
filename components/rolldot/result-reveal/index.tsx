@@ -10,6 +10,7 @@ import {
   useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
+import { Beams, WALL } from "./beams";
 import {
   defaultReasons,
   type ResultRevealId,
@@ -27,9 +28,9 @@ export interface ResultRevealProps extends ProductMotionProps {
   scores?: number[];
   /** Time when the first row or your children start to appear, in frames at 30 fps. */
   revealAt?: number;
-  /** Panel width in pixels. Below 720 the reason moves under the name, and below 500 the letter tiles are hidden. */
+  /** Panel width in pixels, before scaling. The filmed beams stay at 520 or more, the flat panel moves the reason under the name below 720. */
   width?: number;
-  /** Your content in place of the whole table. It fades in over placeholder lines. */
+  /** Your content on one plate in place of the rows. It fades in over placeholder lines. */
   children?: ReactNode;
   /** Moves, trims or stretches single parts: "row:0", "row:1", "row:2", or "content" with children. */
   timing?: Timing<ResultRevealId>;
@@ -104,7 +105,7 @@ export function ResultReveal(props: ResultRevealProps) {
     ...props,
     accent,
     ink: props.ink ?? (dark ? "#faf8f3" : "#1a1918"),
-    background: props.background ?? (dark ? "#10100f" : "#eae8e3"),
+    background: props.background ?? (inline ? undefined : WALL[dark ? 0 : 1]),
   });
   const { frame, length, color } = scene;
   const { elements } = useTimeline(
@@ -126,6 +127,34 @@ export function ResultReveal(props: ResultRevealProps) {
   };
   const custom = children != null;
   const content = custom ? motionEase(elements[0].progress(frame)) : 0;
+  const count = (progress: number, index: number) =>
+    Math.round(
+      100 *
+        motionClamp((scores[index] ?? defaultScores[index]) / 100) *
+        motionEase(progress),
+    );
+  // Alone in its frame each result is a heavy beam that falls over to its finished face. Inline or on a transparent
+  // background it is part of another picture: the bare panel, flat and still.
+  if (!inline && props.background !== "transparent")
+    return (
+      <Beams
+        scene={scene}
+        width={width}
+        content={custom ? { node: children, shown: content } : undefined}
+        rows={
+          custom
+            ? []
+            : elements.map((row, index) => ({
+                id: row.id,
+                name: row.label,
+                reason: reasons[index] ?? "—",
+                value: count(row.progress(frame), index),
+                digits: String(count(1, index)).length,
+                progress: row.progress(frame),
+              }))
+        }
+      />
+    );
 
   return (
     <ProductStage
@@ -204,10 +233,7 @@ export function ResultReveal(props: ResultRevealProps) {
             {elements.map((row, index) => {
               const progress = row.progress(frame);
               const enter = motionEase(progress * 1.6);
-              const score = scores[index] ?? defaultScores[index];
-              const value = Math.round(
-                100 * motionClamp(score / 100) * motionEase(progress),
-              );
+              const value = count(progress, index);
               const signal = (
                 <span
                   style={{

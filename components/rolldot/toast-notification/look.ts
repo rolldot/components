@@ -8,13 +8,17 @@ export type Theme = "light" | "dark";
 export const inkOn = (paper: string) =>
   luminance(linear(paper)) > 0.23 ? "#160B07" : "#FFFFFF";
 
-/** The front card in the accent, the ones behind it from white to black. */
-export const papersFor = (accent: string): Paper[] => [
-  { paper: accent, ink: inkOn(accent) },
+/** The cards behind the front one, from white to black. */
+export const BACK_PAPERS: readonly Paper[] = [
   { paper: "#F6F5F2", ink: "#161514" },
   { paper: "#C9C8C4", ink: "#161514" },
   { paper: "#77756F", ink: "#FFFFFF" },
   { paper: "#1D1C1B", ink: "#FAF8F3" },
+];
+/** The front card in the accent, and the ones behind it. */
+export const papersFor = (accent: string): [Paper, ...Paper[]] => [
+  { paper: accent, ink: inkOn(accent) },
+  ...BACK_PAPERS,
 ];
 export const DIAL_PAPER = { light: "#191817", dark: "#1F1E1D" } as const;
 

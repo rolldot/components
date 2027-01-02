@@ -1,3 +1,4 @@
+import { graphemes } from "./check";
 import { type Foil, foilOf, type Outline } from "./foil";
 import { add, clamp, scatter, type V3 } from "./math";
 import type { Work } from "./work";
@@ -23,12 +24,16 @@ export const troubleWith = (
     return `a conversation needs at least 2 messages, and there ${count ? "is 1" : "are none"}.`;
   if (count > 8) return `the room holds 8 messages, and there are ${count}.`;
   for (const [i, { from = "", text = "" }] of messages.entries()) {
-    const [said, name] = [[...text.trim()].length, [...from.trim()].length];
+    // Counted only as far as it matters: somebody may pass a whole book.
+    const [said, name] = [
+      graphemes(text.trim(), ROOM.text).length,
+      graphemes(from.trim(), ROOM.name).length,
+    ];
     if (!said) return `message ${i + 1} has no text.`;
     if (said > ROOM.text)
-      return `message ${i + 1} has ${said} signs, and a balloon has room for ${ROOM.text}.`;
+      return `message ${i + 1} is too long. A balloon has room for ${ROOM.text} signs.`;
     if (name > ROOM.name)
-      return `the name “${from.trim()}” has ${name} signs, and there is room for ${ROOM.name}.`;
+      return `the name of message ${i + 1} is too long. There is room for ${ROOM.name} signs.`;
   }
   return null;
 };

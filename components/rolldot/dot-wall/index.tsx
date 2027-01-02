@@ -101,7 +101,7 @@ const named = (family: string) =>
     .filter((name, i) => i === 0 || !GENERIC.test(name));
 
 /** Whether the browser draws this text in one of these typefaces by now, loaded or installed: then it does not matter what stands behind them. */
-const has = (names: string[], weight: number, text = "iiiiiiii") => {
+const has = (names: string[], weight: number, text: string) => {
   const c = document.createElement("canvas").getContext("2d");
   if (!c) return true;
   const [a, b] = ["monospace", "serif"].map((rest) => {
@@ -109,6 +109,19 @@ const has = (names: string[], weight: number, text = "iiiiiiii") => {
     return c.measureText(text).width;
   });
   return a === b;
+};
+
+/**
+ * Whether any letter of this text is drawn in one of these typefaces by now. It may hold nothing but figures, or another alphabet
+ * than ours. A sign that is as wide in one stand-in as in the other tells nothing.
+ */
+const comes = (names: string[], weight: number, text: string) => {
+  const telling = [...new Set(text)].filter(
+    (letter) => !has(['"nobody has this"'], weight, letter),
+  );
+  return (
+    !telling.length || telling.some((letter) => has(names, weight, letter))
+  );
 };
 
 const rulerFor =
@@ -176,7 +189,10 @@ const useMeasures = (
         // Other alphabets can come as files of their own, a little later. An emoji never comes.
         // After a while the next typeface of the list will do.
         const names = named(family).slice(0, late > 3000 ? undefined : 1);
-        if (has(names, weight) && (late > 3000 || has(names, weight, text)))
+        if (
+          comes(names, weight, text) &&
+          (late > 3000 || has(names, weight, text))
+        )
           return measure();
         if (isRendering && late > 20_000)
           return fail(

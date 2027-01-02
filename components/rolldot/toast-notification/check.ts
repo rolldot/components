@@ -3,15 +3,45 @@ import { clamp } from "./math";
 import { MOST } from "./plan";
 import { toastNotificationSample } from "./sample";
 
+let segmenter: Intl.Segmenter | undefined;
+/** What a reader sees as one letter or sign: an emoji counts once, however it is put together. Stops after `most` + 1. */
+export const graphemes = (
+  text: string,
+  most = Number.POSITIVE_INFINITY,
+): string[] => {
+  // Older browsers and some servers cannot tell. There a sign is at most two units long.
+  if (typeof Intl.Segmenter !== "function")
+    return Array.from(text.slice(0, 2 * (most + 1))).slice(0, most + 1);
+  segmenter ??= new Intl.Segmenter("en", { granularity: "grapheme" });
+  const found: string[] = [];
+  for (const { segment } of segmenter.segment(text)) {
+    found.push(segment);
+    if (found.length > most) break;
+  }
+  return found;
+};
+
+/** What went wrong, in words. An error may come without any. */
+export const reasonOf = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error)) ||
+  "the picture could not be drawn, and the browser does not say why.";
+
 /** What the picture has room for. */
 export const LIMITS = {
   messages: MOST,
+  /** Far more than any card holds. Longer texts are turned away before anybody measures them. */
+  letters: 300,
   scale: [0.5, 1],
   speed: [0.25, 4],
 } as const;
 
 export type Wanted = {
-  notifications: readonly { title: string }[];
+  notifications: readonly {
+    title: string;
+    app?: string;
+    line?: string;
+    time?: string;
+  }[];
   highlight: number;
   scale: number;
   speed: number;
@@ -27,6 +57,12 @@ export const troubleWith = (p: Wanted): string | undefined => {
   const bare = p.notifications.findIndex((m) => !String(m.title ?? "").trim());
   if (bare >= 0)
     return `message ${bare + 1} has no title. Every message needs one.`;
+  for (const [k, m] of p.notifications.entries())
+    for (const name of ["app", "title", "line", "time"] as const)
+      if (
+        graphemes(String(m[name] ?? ""), LIMITS.letters).length > LIMITS.letters
+      )
+        return `the ${name === "app" ? "name" : name} of message ${k + 1} has more than ${LIMITS.letters} letters, and no card holds that many. A title reads well up to about 40.`;
   if (!Number.isInteger(p.highlight) || p.highlight < 0 || p.highlight >= n)
     return n > 1
       ? `highlight is ${p.highlight}, and the ${n} messages are counted from 0 to ${n - 1}.`

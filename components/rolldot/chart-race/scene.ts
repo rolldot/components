@@ -1,3 +1,4 @@
+import { graphemes } from "./check";
 import type { Lens, Part, Shot } from "./film";
 import {
   basis,
@@ -114,9 +115,13 @@ export type Scene = {
   cloth: V3;
   /** Length of the largest value. */
   long: number;
+  lens: (seconds: number) => Lens;
+  /** The same scene in other colours. They may change from frame to frame: nothing is built or printed again. */
+  dressed: (look: Look) => Dressed;
+};
+export type Dressed = {
   /** The bodies at a moment. `shown` is the moment whose figures stand on the signs: one frame shows one figure, however long the shutter is open. */
   parts: (seconds: number, shown?: number) => Part[];
-  lens: (seconds: number) => Lens;
   shot: (seconds: number) => Omit<Shot, "parts" | "moving">;
 };
 
@@ -134,7 +139,6 @@ const LINE = 1.72;
 export const sceneOf = (
   race: Race,
   words: Words,
-  look: Look,
   press: Press,
   aspect: number,
 ): Scene => {
@@ -153,8 +157,17 @@ export const sceneOf = (
 
   /* What stands on the signs decides how wide they are. */
   const cell = tall ? 0.8 * g : 0.73 * f;
+  const known = new Map<string, string[]>();
+  /** The signs of a figure. The unit around it may be an emoji made of several code points. */
+  const signsOf = (text: string) => {
+    const signs = known.get(text) ?? graphemes(text);
+    known.set(text, signs);
+    return signs;
+  };
   const spread = (text: string) =>
-    [...text].reduce((w, sign) => w + press.glyph(sign).wide, 0);
+    signsOf(text).reduce((w, sign) => w + press.glyph(sign).wide, 0);
+  // Every sign a figure may need is printed, also one that only comes up between the moments looked at here.
+  spread("0123456789.,KMBT");
   let widest = 0;
   for (let k = 0; k <= race.points * 12; k++)
     for (let i = 0; i < n; i++)
@@ -314,341 +327,355 @@ export const sceneOf = (
   const across: M4 = new Float32Array([
     0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
   ]);
-  const steel = { colour: look.steel, metal: 1, rough: 0.3 };
-  const enamel = { rough: 0.45, grain: [0.012, 2.4] as const };
-  const floor = {
-    colour: look.floor,
-    rough: 0.7,
-    grain: [0.045, 0.9] as const,
-  };
-  const fixed: Part[] = [
-    { mesh: "ground", at: move(4, 0, 0), ...floor },
-    // The slot all clamps run in.
-    {
-      mesh: "tile",
-      tiny: true,
-      at: chain(
-        move(-0.1, (lane(0) + lane(n)) / 2, 0.001),
-        size3(0.07, (n + 1) * pitch + 0.24),
-      ),
-      colour: mix3(look.floor, look.ink, 0.75),
-      rough: 0.5,
-    },
-    ...ticks.flatMap((t, k): Part[] => [
-      ...(k
-        ? [
-            {
-              mesh: "tile",
-              tiny: true,
-              at: chain(
-                move(t.x, (top + 0.1 + lane(n) - pitch / 2 - 0.2) / 2, 0.0012),
-                size3(0.02, (n + 1) * pitch + 0.3),
-              ),
-              colour: look.line,
-              rough: 0.6,
-            },
-          ]
-        : []),
+  /** How high a runner has to go to clear the roll and the sign of the one below it. */
+  const clear = (below: number) => Math.max(2 * radiusAt(below), 0.46) + 0.1;
+
+  const dress = (look: Look): Dressed["parts"] => {
+    const steel = { colour: look.steel, metal: 1, rough: 0.3 };
+    const enamel = { rough: 0.45, grain: [0.012, 2.4] as const };
+    const floor = {
+      colour: look.floor,
+      rough: 0.7,
+      grain: [0.045, 0.9] as const,
+    };
+    const fixed: Part[] = [
+      { mesh: "ground", at: move(4, 0, 0), ...floor },
+      // The slot all clamps run in.
       {
         mesh: "tile",
         tiny: true,
         at: chain(
-          move(t.x + (k ? 0 : t.w / 2 - 0.05), scaleY, 0.0016),
-          size3(t.w * 1.08, 0.24),
+          move(-0.1, (lane(0) + lane(n)) / 2, 0.001),
+          size3(0.07, (n + 1) * pitch + 0.24),
         ),
-        ...floor,
-        ink: look.print,
-        print: t.print,
+        colour: mix3(look.floor, look.ink, 0.75),
+        rough: 0.5,
       },
-    ]),
-    ...titles.map(
-      (t): Part => ({
-        mesh: "tile",
-        tiny: true,
-        at: chain(
-          move(left + t.wide / 2, t.y, 0.0018),
-          size3(t.wide, titleLines.cap * LINE),
-        ),
-        ...floor,
-        ink: look.print,
-        print: { ...t.print, at: [t.print.half[0] - t.wide / 2, 0] },
-      }),
-    ),
-  ];
-
-  const figure = (
-    parts: Part[],
-    o: M4,
-    text: string,
-    y: number,
-    high: number,
-  ) => {
-    let x = -(spread(text) * signs) / 2;
-    for (const s of text) {
-      const g = press.glyph(s);
-      const w = g.wide * signs;
-      if (s !== " ")
-        parts.push({
+      ...ticks.flatMap((t, k): Part[] => [
+        ...(k
+          ? [
+              {
+                mesh: "tile",
+                tiny: true,
+                at: chain(
+                  move(
+                    t.x,
+                    (top + 0.1 + lane(n) - pitch / 2 - 0.2) / 2,
+                    0.0012,
+                  ),
+                  size3(0.02, (n + 1) * pitch + 0.3),
+                ),
+                colour: look.line,
+                rough: 0.6,
+              },
+            ]
+          : []),
+        {
           mesh: "tile",
           tiny: true,
-          at: chain(o, move(x + w / 2, y, 0.0415), size3(w, high)),
-          colour: look.board,
-          ink: look.ink,
-          rough: 0.45,
-          print: { sheet: 1, page: g.page, half: [signs / 2, signs / 2] },
-        });
-      x += w;
-    }
-  };
+          at: chain(
+            move(t.x + (k ? 0 : t.w / 2 - 0.05), scaleY, 0.0016),
+            size3(t.w * 1.08, 0.24),
+          ),
+          ...floor,
+          ink: look.print,
+          print: t.print,
+        },
+      ]),
+      ...titles.map(
+        (t): Part => ({
+          mesh: "tile",
+          tiny: true,
+          at: chain(
+            move(left + t.wide / 2, t.y, 0.0018),
+            size3(t.wide, titleLines.cap * LINE),
+          ),
+          ...floor,
+          ink: look.print,
+          print: { ...t.print, at: [t.print.half[0] - t.wide / 2, 0] },
+        }),
+      ),
+    ];
 
-  type Lay = {
-    y: number;
-    turn: number;
-    base: number;
-    tip: number;
-    long: number;
-    tone: V3;
-    seams: { x: number; k: number }[];
-  };
-  /** One runner with all that is fixed to it. Returns where its sign stands. */
-  const lay = (parts: Part[], o: Lay, w: number) => {
-    const radius = radiusAt(o.long);
-    const lie = chain(move(0, o.y, o.base), turnZ(o.turn));
-    const flex = [0, Math.max(0.5, o.long), 0, o.tip - o.base] as const;
-    const felt = {
-      colour: o.tone,
-      core: o.tone,
-      rough: 0.95,
-      fuzz: 0.5,
-      grain: [0.22, 1.5, 2] as const,
-      flex,
+    const figure = (
+      parts: Part[],
+      o: M4,
+      text: string,
+      y: number,
+      high: number,
+    ) => {
+      let x = -(spread(text) * signs) / 2;
+      for (const s of signsOf(text)) {
+        const g = press.glyph(s);
+        const w = g.wide * signs;
+        if (s !== " ")
+          parts.push({
+            mesh: "tile",
+            tiny: true,
+            at: chain(o, move(x + w / 2, y, 0.0415), size3(w, high)),
+            colour: look.board,
+            ink: look.ink,
+            rough: 0.45,
+            print: { sheet: 1, page: g.page, half: [signs / 2, signs / 2] },
+          });
+        x += w;
+      }
     };
-    parts.push({
-      mesh: "felt",
-      at: lie,
-      cloth: [o.long, total - o.long],
-      ...felt,
-    });
-    parts.push({
-      mesh: "clamp",
-      at: chain(lie, move(-0.1, 0, thick + 0.026)),
-      ...steel,
-    });
-    for (const s of [-1, 1])
+
+    type Lay = {
+      y: number;
+      turn: number;
+      base: number;
+      tip: number;
+      long: number;
+      tone: V3;
+      seams: { x: number; k: number }[];
+    };
+    /** One runner with all that is fixed to it. Returns where its sign stands. */
+    const lay = (parts: Part[], o: Lay, w: number) => {
+      const radius = radiusAt(o.long);
+      const lie = chain(move(0, o.y, o.base), turnZ(o.turn));
+      const flex = [0, Math.max(0.5, o.long), 0, o.tip - o.base] as const;
+      const felt = {
+        colour: o.tone,
+        core: o.tone,
+        rough: 0.95,
+        fuzz: 0.5,
+        grain: [0.22, 1.5, 2] as const,
+        flex,
+      };
       parts.push({
-        mesh: "bolt",
-        tiny: true,
-        at: chain(lie, move(-0.1, s * half * 0.72, thick + 0.074)),
-        ...steel,
-      });
-    const ink = luminance(o.tone) < 0.22 ? look.pale : look.ink;
-    let free = 0;
-    for (const { x, k } of o.seams) {
-      if (x > o.long - 0.02 || x < 0.06) continue;
-      const m = marks[k];
-      parts.push({
-        mesh: "tile",
-        tiny: true,
-        at: chain(
-          lie,
-          move(x, 0, thick * 0.965 + 0.0016),
-          size3(0.05, wide * 0.94),
-        ),
-        ink,
-        print: seam,
+        mesh: "felt",
+        at: lie,
+        cloth: [o.long, total - o.long],
         ...felt,
       });
-      if (m && x - free > m.w + 0.16)
+      parts.push({
+        mesh: "clamp",
+        at: chain(lie, move(-0.1, 0, thick + 0.026)),
+        ...steel,
+      });
+      for (const s of [-1, 1])
+        parts.push({
+          mesh: "bolt",
+          tiny: true,
+          at: chain(lie, move(-0.1, s * half * 0.72, thick + 0.074)),
+          ...steel,
+        });
+      const ink = luminance(o.tone) < 0.22 ? look.pale : look.ink;
+      let free = 0;
+      for (const { x, k } of o.seams) {
+        if (x > o.long - 0.02 || x < 0.06) continue;
+        const m = marks[k];
         parts.push({
           mesh: "tile",
           tiny: true,
           at: chain(
             lie,
-            move(
-              x - m.w / 2 - 0.06,
-              half - markCap * 0.5 - 0.1 * f,
-              thick * 0.965 + 0.002,
-            ),
-            size3(m.w * 1.06, markCap * LINE),
+            move(x, 0, thick * 0.965 + 0.0016),
+            size3(0.05, wide * 0.94),
           ),
           ink,
-          print: m.print,
+          print: seam,
           ...felt,
         });
-      free = Math.max(free, x);
-    }
-    const hub = chain(lie, move(o.long, 0, radius + o.tip - o.base));
-    parts.push({ mesh: "axle", at: chain(hub, across), ...steel });
-    // A yoke holds the roll by its axle and carries the sign ahead of it.
-    const reach = radius + 0.19;
-    const rise = radius - 0.3;
-    const down = Math.atan2(rise, reach);
-    const far = Math.hypot(reach, rise);
-    for (const s of [-1, 1])
+        if (m && x - free > m.w + 0.16)
+          parts.push({
+            mesh: "tile",
+            tiny: true,
+            at: chain(
+              lie,
+              move(
+                x - m.w / 2 - 0.06,
+                half - markCap * 0.5 - 0.1 * f,
+                thick * 0.965 + 0.002,
+              ),
+              size3(m.w * 1.06, markCap * LINE),
+            ),
+            ink,
+            print: m.print,
+            ...felt,
+          });
+        free = Math.max(free, x);
+      }
+      const hub = chain(lie, move(o.long, 0, radius + o.tip - o.base));
+      parts.push({ mesh: "axle", at: chain(hub, across), ...steel });
+      // A yoke holds the roll by its axle and carries the sign ahead of it.
+      const reach = radius + 0.19;
+      const rise = radius - 0.3;
+      const down = Math.atan2(rise, reach);
+      const far = Math.hypot(reach, rise);
+      for (const s of [-1, 1])
+        parts.push({
+          mesh: "arm",
+          at: chain(
+            hub,
+            move(0, s * (half + 0.05), 0),
+            turnY(down),
+            move(far / 2, 0, 0),
+            size3(far),
+          ),
+          ...steel,
+        });
+      const front = chain(hub, turnY(down), move(far, 0, 0), turnY(-down));
+      parts.push({ mesh: "rail", at: chain(front, across), ...steel });
+      const tip = chain(front, turnX(0.2), move(0.07 + w / 2, 0, 0.02));
+      for (const s of [-1, 1])
+        parts.push({
+          mesh: "clip",
+          tiny: true,
+          at: chain(tip, move(-w / 2 + 0.02, s * sign.h * 0.3, 0.045)),
+          ...steel,
+        });
+      return { lie, tip };
+    };
+    const plate = (
+      parts: Part[],
+      lie: M4,
+      colour: V3,
+      ink: V3,
+      print: Print,
+    ) => {
+      const at = chain(lie, move(-off - plateW / 2, 0, 0.09));
       parts.push({
-        mesh: "arm",
-        at: chain(
-          hub,
-          move(0, s * (half + 0.05), 0),
-          turnY(down),
-          move(far / 2, 0, 0),
-          size3(far),
-        ),
-        ...steel,
+        mesh: "plate",
+        at,
+        colour,
+        core: colour,
+        ink,
+        print,
+        ...enamel,
+        rough: 0.75,
       });
-    const front = chain(hub, turnY(down), move(far, 0, 0), turnY(-down));
-    parts.push({ mesh: "rail", at: chain(front, across), ...steel });
-    const tip = chain(front, turnX(0.2), move(0.07 + w / 2, 0, 0.02));
-    for (const s of [-1, 1])
-      parts.push({
-        mesh: "clip",
-        tiny: true,
-        at: chain(tip, move(-w / 2 + 0.02, s * sign.h * 0.3, 0.045)),
-        ...steel,
-      });
-    return { lie, tip };
-  };
-  const plate = (parts: Part[], lie: M4, colour: V3, ink: V3, print: Print) => {
-    const at = chain(lie, move(-off - plateW / 2, 0, 0.09));
-    parts.push({
-      mesh: "plate",
-      at,
-      colour,
-      core: colour,
-      ink,
-      print,
-      ...enamel,
-      rough: 0.75,
-    });
-    for (const s of [-1, 1])
-      parts.push({
-        mesh: "strap",
-        tiny: true,
-        at: chain(at, move(plateW / 2 + 0.115, s * half * 0.6, 0.05)),
-        ...steel,
-      });
-  };
+      for (const s of [-1, 1])
+        parts.push({
+          mesh: "strap",
+          tiny: true,
+          at: chain(at, move(plateW / 2 + 0.115, s * half * 0.6, 0.05)),
+          ...steel,
+        });
+    };
 
-  /** How high a runner has to go to clear the roll and the sign of the one below it. */
-  const clear = (below: number) => Math.max(2 * radiusAt(below), 0.46) + 0.1;
-  const parts = (seconds: number, shown = seconds): Part[] => {
-    const out = [...fixed];
-    const now = race.at(seconds);
-    const told = race.at(shown);
-    const done = Math.floor(now + 1e-6);
-    const list = race.standings(seconds);
-    list.forEach((s, i) => {
-      const x = xOf(s.value);
-      const [tail, front] = [lane(s.place), lane(s.front)];
-      const under = list[s.over];
-      const tip = under ? clear(xOf(under.value)) * s.up : 0;
-      // A short runner is raised as a whole, a long one mostly at its front.
-      const base = mix(tip, 0.36 * s.up, smooth(clamp((x - 1) / 1.6)));
-      const turn = clamp((front - tail) / Math.max(4, x - left), -0.05, 0.05);
+    const parts = (seconds: number, shown = seconds): Part[] => {
+      const out = [...fixed];
+      const now = race.at(seconds);
+      const told = race.at(shown);
+      const done = Math.floor(now + 1e-6);
+      const list = race.standings(seconds);
+      list.forEach((s, i) => {
+        const x = xOf(s.value);
+        const [tail, front] = [lane(s.place), lane(s.front)];
+        const under = list[s.over];
+        const tip = under ? clear(xOf(under.value)) * s.up : 0;
+        // A short runner is raised as a whole, a long one mostly at its front.
+        const base = mix(tip, 0.36 * s.up, smooth(clamp((x - 1) / 1.6)));
+        const turn = clamp((front - tail) / Math.max(4, x - left), -0.05, 0.05);
+        const o = lay(
+          out,
+          {
+            y: (tail + front) / 2 - (turn * (x + left)) / 2,
+            turn,
+            base,
+            tip: Math.max(base, tip),
+            // Turned a little, it still ends exactly at its value.
+            long: x / Math.cos(turn),
+            tone: look.tones[i] ?? look.pale,
+            seams: Array.from(
+              { length: Math.min(done, race.points) },
+              (_, k) => ({ x: xOf(race.value(i, k + 1)), k }),
+            ),
+          },
+          sign.w,
+        );
+        out.push({
+          mesh: "sign",
+          at: o.tip,
+          colour: look.board,
+          core: look.board,
+          ink: look.ink,
+          print: tall
+            ? { ...(plates[i] as Print), at: [0, 0.44 * g] }
+            : undefined,
+          ...enamel,
+        });
+        figure(
+          out,
+          o.tip,
+          words.write(race.value(i, told)),
+          tall ? -0.26 * g : 0,
+          tall ? 0.8 * g : sign.h - 0.045,
+        );
+        if (!tall) plate(out, o.lie, look.board, look.ink, plates[i] as Print);
+      });
+      // The time rolls out as well, one point after the other, on a runner of its own at the foot.
+      const x = (now / race.points) * long;
       const o = lay(
         out,
         {
-          y: (tail + front) / 2 - (turn * (x + left)) / 2,
-          turn,
-          base,
-          tip: Math.max(base, tip),
-          // Turned a little, it still ends exactly at its value.
-          long: x / Math.cos(turn),
-          tone: look.tones[i] ?? look.pale,
-          seams: Array.from(
-            { length: Math.min(done, race.points) },
-            (_, k) => ({ x: xOf(race.value(i, k + 1)), k }),
-          ),
+          y: lane(n),
+          turn: 0,
+          base: 0,
+          tip: 0,
+          long: x,
+          tone: look.year,
+          seams: [],
         },
-        sign.w,
+        signW,
       );
+      const k = clamp(Math.ceil(told - 1e-6) - 1, 0, race.points - 1);
       out.push({
-        mesh: "sign",
+        mesh: "time",
         at: o.tip,
-        colour: look.board,
-        core: look.board,
-        ink: look.ink,
-        print: tall
-          ? { ...(plates[i] as Print), at: [0, 0.44 * g] }
-          : undefined,
-        ...enamel,
-      });
-      figure(
-        out,
-        o.tip,
-        words.write(race.value(i, told)),
-        tall ? -0.26 * g : 0,
-        tall ? 0.8 * g : sign.h - 0.045,
-      );
-      if (!tall) plate(out, o.lie, look.board, look.ink, plates[i] as Print);
-    });
-    // The time rolls out as well, one point after the other, on a runner of its own at the foot.
-    const x = (now / race.points) * long;
-    const o = lay(
-      out,
-      {
-        y: lane(n),
-        turn: 0,
-        base: 0,
-        tip: 0,
-        long: x,
-        tone: look.year,
-        seams: [],
-      },
-      signW,
-    );
-    const k = clamp(Math.ceil(told - 1e-6) - 1, 0, race.points - 1);
-    out.push({
-      mesh: "time",
-      at: o.tip,
-      colour: look.dark,
-      core: look.dark,
-      ink: look.pale,
-      print: {
-        ...(timeSigns[k] as Print),
-        at: [0, tall && period ? -0.22 * g : 0],
-      },
-      ...enamel,
-    });
-    if (period && tall)
-      out.push({
-        mesh: "tile",
-        tiny: true,
-        at: chain(
-          o.tip,
-          move(0, 0.44 * g, 0.0405),
-          size3(signW * 0.96, 0.46 * g),
-        ),
         colour: look.dark,
+        core: look.dark,
         ink: look.pale,
-        print: period,
+        print: {
+          ...(timeSigns[k] as Print),
+          at: [0, tall && period ? -0.22 * g : 0],
+        },
         ...enamel,
       });
-    if (period && !tall) plate(out, o.lie, look.dark, look.pale, period);
-    const step = long / race.points;
-    // The first label keeps clear of the clamp, and the others make up for it little by little.
-    const aside = Math.max(0, (marks[0]?.w ?? 0) / 2 + 0.14 - step / 2);
-    for (let j = 0; j < race.points; j += every) {
-      const m = marks[j];
-      if (!m) continue;
-      const mid = (j + 0.5) * step + aside * (1 - j / race.points);
-      if (mid + m.w / 2 > x - 0.02) continue;
-      out.push({
-        mesh: "tile",
-        tiny: true,
-        at: chain(
-          move(mid, lane(n), thick * 0.965 + 0.002),
-          size3(m.w * 1.06, markCap * LINE),
-        ),
-        colour: look.year,
-        ink: look.ink,
-        rough: 0.95,
-        fuzz: 0.5,
-        grain: [0.22, 1.5, 2],
-        print: m.print,
-      });
-    }
-    return out;
+      if (period && tall)
+        out.push({
+          mesh: "tile",
+          tiny: true,
+          at: chain(
+            o.tip,
+            move(0, 0.44 * g, 0.0405),
+            size3(signW * 0.96, 0.46 * g),
+          ),
+          colour: look.dark,
+          ink: look.pale,
+          print: period,
+          ...enamel,
+        });
+      if (period && !tall) plate(out, o.lie, look.dark, look.pale, period);
+      const step = long / race.points;
+      // The first label keeps clear of the clamp, and the others make up for it little by little.
+      const aside = Math.max(0, (marks[0]?.w ?? 0) / 2 + 0.14 - step / 2);
+      for (let j = 0; j < race.points; j += every) {
+        const m = marks[j];
+        if (!m) continue;
+        const mid = (j + 0.5) * step + aside * (1 - j / race.points);
+        if (mid + m.w / 2 > x - 0.02) continue;
+        out.push({
+          mesh: "tile",
+          tiny: true,
+          at: chain(
+            move(mid, lane(n), thick * 0.965 + 0.002),
+            size3(m.w * 1.06, markCap * LINE),
+          ),
+          colour: look.year,
+          ink: look.ink,
+          rough: 0.95,
+          fuzz: 0.5,
+          grain: [0.22, 1.5, 2],
+          print: m.print,
+        });
+      }
+      return out;
+    };
+    return parts;
   };
 
   /* The camera stands where everything that will ever be there fits. */
@@ -811,35 +838,37 @@ export const sceneOf = (
     meshes,
     cloth: [thick, CORE, TAIL],
     long,
-    parts,
     lens,
-    shot: (seconds) => ({
-      lens: lens(seconds),
-      cloth: [thick, CORE, TAIL],
-      lamp: {
-        at: [middle[0] - 12.3, middle[1] + 9, 6.6],
-        half: 0.85,
-        aim: middle,
-        colour: look.lamp,
-        cover,
-        fall: 0.3,
-      },
-      room: {
-        ...look.room,
-        back: look.floor,
-        top: [0, 0.3, 0.95],
-        boards: [
-          {
-            to: [-0.6, 0.6, 0.5],
-            w: 0.8,
-            h: 0.5,
-            soft: 0.1,
-            colour: [0.8, 0.8, 0.8],
-          },
-        ],
-      },
-      bloom: 0.03,
-      vignette: 0.22,
+    dressed: (look) => ({
+      parts: dress(look),
+      shot: (seconds) => ({
+        lens: lens(seconds),
+        cloth: [thick, CORE, TAIL],
+        lamp: {
+          at: [middle[0] - 12.3, middle[1] + 9, 6.6],
+          half: 0.85,
+          aim: middle,
+          colour: look.lamp,
+          cover,
+          fall: 0.3,
+        },
+        room: {
+          ...look.room,
+          back: look.floor,
+          top: [0, 0.3, 0.95],
+          boards: [
+            {
+              to: [-0.6, 0.6, 0.5],
+              w: 0.8,
+              h: 0.5,
+              soft: 0.1,
+              colour: [0.8, 0.8, 0.8],
+            },
+          ],
+        },
+        bloom: 0.03,
+        vignette: 0.22,
+      }),
     }),
   };
 };

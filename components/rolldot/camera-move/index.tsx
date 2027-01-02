@@ -711,8 +711,12 @@ type Picture = {
   room: V3;
   shutter: number;
   samples: number;
+  /** Wait until the graphics card has drawn the picture, and ask whether that went well. */
+  sure: boolean;
 };
 
+const LOST =
+  "Camera Move: the graphics card let go of the picture while it was drawn. Render again with --concurrency=1 or a smaller --scale.";
 const MAX_LAYERS = 16;
 const POINTER =
   "M14 8.6v38.2c0 1.7 2 2.6 3.3 1.4l8.3-7.7 6 13.6c.5 1.2 1.9 1.7 3.1 1.2l4.6-2c1.2-.5 1.7-1.9 1.2-3.1l-5.9-13.4 11.2-.6c1.8-.1 2.6-2.3 1.3-3.5L17.4 7.2C16.1 6 14 6.9 14 8.6z";
@@ -724,6 +728,7 @@ const createStage = (canvas: OffscreenCanvas) => {
     preserveDrawingBuffer: true,
     powerPreference: "high-performance",
   });
+  if (gl?.isContextLost()) throw new Error(LOST);
   if (!gl || !gl.getExtension("EXT_color_buffer_float"))
     throw new Error(
       'Camera Move needs WebGL 2 and a graphics card. Render with --gl=angle (on Linux --gl=angle-egl), or put Config.setChromiumOpenGlRenderer("angle") in remotion.config.ts.',
@@ -737,6 +742,9 @@ const createStage = (canvas: OffscreenCanvas) => {
 
   // biome-ignore lint/correctness/useHookAtTopLevel: gl.useProgram is a WebGL method, not a React hook
   const run = (program: WebGLProgram) => gl.useProgram(program);
+  // A shader that fails without a word: the graphics card is gone and the browser has not said so yet.
+  const broken = (log: string | null) =>
+    new Error(log?.trim() ? `Camera Move: ${log}` : LOST);
   const build = (vs: string, fs: string) => {
     const p = must(gl.createProgram());
     for (const [type, source] of [
@@ -746,15 +754,15 @@ const createStage = (canvas: OffscreenCanvas) => {
       const s = must(gl.createShader(type));
       gl.shaderSource(s, source);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-        throw new Error(`Camera Move: ${gl.getShaderInfoLog(s)}`);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost())
+        throw broken(gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
       gl.deleteShader(s);
     }
     gl.bindAttribLocation(p, 0, "p");
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-      throw new Error(`Camera Move: ${gl.getProgramInfoLog(p)}`);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+      throw broken(gl.getProgramInfoLog(p));
     const found = new Map<string, WebGLUniformLocation | null>();
     for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
       const name = must(gl.getActiveUniform(p, i)).name;
@@ -1208,8 +1216,16 @@ const createStage = (canvas: OffscreenCanvas) => {
       mix(0.5, 0.16, clamp(luma(scene.room) * 2.2)),
     );
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!scene.sure) return;
+    // Both calls wait for the graphics card. A frame of a video has to: a card that lets go of the picture
+    // half way would hand over an empty one. While the preview plays, that wait would cost half of every frame.
+    const pixel = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
     const error = gl.getError();
-    if (error === gl.OUT_OF_MEMORY || gl.isContextLost())
+    // The picture has no transparent pixel. One that reads as empty was never drawn, and the browser
+    // only says so after this frame has been handed over.
+    if (gl.isContextLost() || pixel[3] === 0) throw new Error(LOST);
+    if (error === gl.OUT_OF_MEMORY)
       throw new Error(
         "Camera Move: the graphics card ran out of memory. Render with --concurrency=1 or a smaller --scale.",
       );
@@ -1220,7 +1236,7 @@ const createStage = (canvas: OffscreenCanvas) => {
     kept.clear();
     for (const free of garbage) free();
   };
-  return { paint, dispose };
+  return { paint, dispose, lost: () => gl.isContextLost() };
 };
 
 /* ------------------------------------------------- reading your interface */
@@ -1650,6 +1666,9 @@ const Film = (props: FilmProps) => {
     return () => clearTimeout(timer);
   }, [t, isRendering]);
   const stage = useRef<ReturnType<typeof createStage> | null>(null);
+  // A canvas the graphics card has let go of never draws again. The preview takes a new one, a render stops.
+  const [lost, setLost] = useState(0);
+  const renew = useCallback(() => setLost((n) => Math.min(n + 1, 5)), []);
   const sheet = useRef<HTMLDivElement>(null);
 
   // Runs after every frame has been laid out and before the browser paints it.
@@ -1661,6 +1680,7 @@ const Film = (props: FilmProps) => {
     }
   };
   useLayoutEffect(() => sort.current());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new canvas brings a new sheet
   useLayoutEffect(() => {
     const late = new MutationObserver(() => sort.current());
     late.observe(must(sheet.current), {
@@ -1670,7 +1690,7 @@ const Film = (props: FilmProps) => {
       attributeFilter: ["data-lift"],
     });
     return () => late.disconnect();
-  }, []);
+  }, [lost]);
 
   // --scale=2 makes the browser twice as sharp, and the picture follows. The preview is smaller, so it plays faster.
   const dpr = isRendering
@@ -1680,16 +1700,22 @@ const Film = (props: FilmProps) => {
   // Always room for every deck there can be. Sized for the decks in use, the sheet would change its scale when an element takes off, and the whole picture would twitch.
   const plan = layOut(MAX_DECKS + 1, size, canvas);
 
-  const onInit = useCallback<HtmlInCanvasOnInit>(({ canvas }) => {
-    const made = createStage(canvas);
-    stage.current = made;
-    return () => {
-      made.dispose();
-      if (stage.current === made) stage.current = null;
-    };
-  }, []);
+  const onInit = useCallback<HtmlInCanvasOnInit>(
+    ({ canvas }) => {
+      const made = createStage(canvas);
+      stage.current = made;
+      if (!isRendering) canvas.addEventListener("webglcontextlost", renew);
+      return () => {
+        canvas.removeEventListener("webglcontextlost", renew);
+        made.dispose();
+        if (stage.current === made) stage.current = null;
+      };
+    },
+    [isRendering, renew],
+  );
   const paint: HtmlInCanvasOnPaint = ({ elementImage, element }) => {
     if (!settled || !stage.current) return;
+    if (!isRendering && stage.current.lost()) return renew();
     const found = read();
     if ("wrong" in found) {
       if (isRendering) throw new Error(found.wrong);
@@ -1737,6 +1763,7 @@ const Film = (props: FilmProps) => {
         1,
         512,
       ),
+      sure: isRendering || paused,
     });
     release();
   };
@@ -1744,6 +1771,7 @@ const Film = (props: FilmProps) => {
   return (
     <AbsoluteFill style={{ background: room ?? "#030303" }}>
       <HtmlInCanvas
+        key={lost}
         width={plan.w}
         height={plan.h}
         pixelDensity={(canvas[0] - 0.01) / plan.w}

@@ -181,12 +181,25 @@ const widthOf = (font: string, text: string, spacing: number) => {
 };
 
 /** Whether the browser sets this text in this typeface by now, loaded or installed. */
-const has = (family: string, weight: number, text = "iiiiiiii") => {
+const has = (family: string, weight: number, text: string) => {
   const first = family.split(",")[0];
   const [a, b] = ["monospace", "serif"].map((rest) =>
     widthOf(`${weight} 100px ${first}, ${rest}`, text, 0),
   );
   return a === b;
+};
+
+/**
+ * Whether any letter of this text is set in this typeface by now. It may hold nothing but figures, or another alphabet
+ * than ours. A sign that is as wide in one stand-in as in the other tells nothing.
+ */
+const comes = (family: string, weight: number, text: string) => {
+  const telling = [...new Set(text)].filter(
+    (letter) => !has('"nobody has this"', weight, letter),
+  );
+  return (
+    !telling.length || telling.some((letter) => has(family, weight, letter))
+  );
 };
 
 /** Width of a text at a font size of 1. */
@@ -228,7 +241,10 @@ const useRuler = (family: string, weight: number, text: string) => {
         ]);
         if (!live) return;
         const late = Date.now() - start;
-        if (has(family, weight) && (late > 3000 || has(family, weight, text)))
+        if (
+          comes(family, weight, text) &&
+          (late > 3000 || has(family, weight, text))
+        )
           return measure();
         if (isRendering && late > 20_000)
           return cancelRender(
@@ -314,38 +330,46 @@ const paintFor = (theme: SceneTheme): Paint =>
         away: "rgba(0,0,0,.5)",
       };
 
-/**
- * The scale, shifted in one piece. It asks for the tilt of its text in here, inside the scene:
- * that way the text is set before the camera takes its picture of the frame.
- */
-const Strip = ({
-  shift,
-  upright,
-  moving,
-  children,
-}: {
+type StripProps = {
   shift: number;
-  upright: boolean;
   moving: boolean;
   children: ReactNode;
-}) => {
+};
+
+/**
+ * The scale of an upright tape, shifted in one piece. It asks for the tilt of its text in here, inside
+ * the scene: that way the text is set before the camera takes its picture of the frame.
+ */
+const Upright = ({ shift, moving, children }: StripProps) => {
   const glide = useGlide();
-  const by = `${shift.toFixed(3)}px`;
   return (
     <div
       style={{
         position: "absolute",
         inset: 0,
-        // Chrome sets text on whole pixels from top to bottom only. A tape that runs sideways needs no tilt.
-        transform: upright
-          ? `translate(0px, ${by})${glide(moving)}`
-          : `translate(${by}, 0px)`,
+        transform: `translate(0px, ${shift.toFixed(3)}px)${glide(moving)}`,
       }}
     >
       {children}
     </div>
   );
 };
+
+/**
+ * The same for a tape that runs sideways. Chrome sets text on whole pixels from top to bottom only, so it
+ * needs no tilt. Looking for text to tilt among hundreds of marks would take a sixth of every frame.
+ */
+const Sideways = ({ shift, children }: StripProps) => (
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      transform: `translate(${shift.toFixed(3)}px, 0px)`,
+    }}
+  >
+    {children}
+  </div>
+);
 
 /** A fast tape is drawn as the shutter of a film at 60 frames a second sees it, at any frame rate. */
 const SHUTTER = 60;
@@ -410,6 +434,8 @@ export function MetricTape({
     (passed(t + 0.5 / SHUTTER) - passed(t - 0.5 / SHUTTER)) * SHUTTER * speed;
   const open = clamp(0.5 + rate / 3200, 0.5, 1);
   const streak = (Math.abs(rate) / SHUTTER) * open * 0.36;
+
+  const Strip = upright ? Upright : Sideways;
 
   const text = (n: number, decimals?: number) =>
     write(n, tape.figure, decimals);
@@ -991,7 +1017,7 @@ export function MetricTape({
                 background: paint.bare,
               }}
             />
-            <Strip shift={shift} upright={upright} moving={moving}>
+            <Strip shift={shift} moving={moving}>
               {engraved.cut}
             </Strip>
           </div>

@@ -7,12 +7,12 @@ import {
   useProductMotion,
 } from "@/lib/rolldot/product-motion";
 import { type Timing, useTimeline } from "@/lib/rolldot/timeline";
-import { ChannelMix } from "../channel-mix";
+import { ChannelMixCard } from "../channel-mix/card";
 import { MetricPulse } from "../metric-pulse";
 import { RangeSwitch } from "../range-switch";
-import { RetentionGrid } from "../retention-grid";
-import { TargetTracker } from "../target-tracker";
-import { TrendCompare } from "../trend-compare";
+import { RetentionGridCard } from "../retention-grid/card";
+import { TargetTrackerCard } from "../target-tracker/card";
+import { TrendCompareCard } from "../trend-compare/card";
 import { type RevenueDashboardId, revenueDashboardTimeline } from "./timeline";
 
 export interface RevenueDashboardProps extends ProductMotionProps {
@@ -171,14 +171,14 @@ export function RevenueDashboard(props: RevenueDashboardProps) {
             values={current}
             previous={previous}
           />
-          <TargetTracker {...summary} from={from} to={to} target={target} />
-          <ChannelMix
+          <TargetTrackerCard {...summary} from={from} to={to} target={target} />
+          <ChannelMixCard
             {...summary}
             previous={channels(from, 0.45)}
             values={channels(to, 0.5)}
           />
           <div style={{ gridColumn: "span 2" }}>
-            <TrendCompare
+            <TrendCompareCard
               {...tile}
               {...cue("trend")}
               previous={previous}
@@ -187,7 +187,7 @@ export function RevenueDashboard(props: RevenueDashboardProps) {
               prefix={prefix}
             />
           </div>
-          <RetentionGrid latestOnly {...tile} {...cue("retention")} />
+          <RetentionGridCard latestOnly {...tile} {...cue("retention")} />
         </div>
       </div>
     </ProductStage>
